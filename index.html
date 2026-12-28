@@ -61,78 +61,80 @@
             background: rgba(0, 0, 0, 0.85);
         }
 
-        /* Conteneur principal : laisse de la place au panneau fixe à droite */
+        /* Espace réservé à droite pour le panneau QR Code / Scores */
         .layout {
             width: 100%;
             height: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 12px 270px 12px 24px;
+            padding: 16px 280px 16px 24px;
         }
 
-        /* TV validée (taille dissociée de l'écran interne) */
+        /* Image unique TV + 4 logos */
         .tv-wrapper {
             position: relative;
-            height: 112vh;
-            width: auto;
-            display: inline-block;
-            line-height: 0;
+            height: 92vh;
+            aspect-ratio: 1 / 1;
+            max-width: calc(100vw - 320px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .tv-wrapper img.tv-frame {
+            width: 100%;
             height: 100%;
-            width: auto;
-            max-width: none;
+            object-fit: contain;
             display: block;
             pointer-events: none;
         }
 
-        /* Masque strict : uniquement la dalle noire de la TV, indépendant des ratios des logos */
-        .tv-screen {
+        /* 4 zones cliquables calées sur les 4 quadrants de l'écran */
+        .hotspot {
             position: absolute;
-            top: 15.5%;
-            left: 15.5%;
-            width: 68.5%;
-            height: 54.5%;
-            display: grid;
-            grid-template-columns: repeat(2, 50%);
-            grid-template-rows: repeat(2, 50%);
-            overflow: hidden;
-            background: transparent;
-        }
-
-        /* Chaque case est verrouillée à 50% x 50% de l'écran */
-        .tv-screen a {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            padding: 6%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            cursor: pointer;
             background: transparent;
             border: none;
-            outline: none;
-            text-decoration: none;
+            cursor: pointer;
+            transition: outline 0.15s ease, transform 0.15s ease;
         }
 
-        /* Le redimensionnement visuel se fait sur l'image sans agrandir la case */
-        .tv-screen img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            object-position: center;
-            display: block;
-            background: transparent;
-            transition: transform 0.2s ease, filter 0.2s ease;
+        .hotspot:hover {
+            outline: 2px solid rgba(255, 255, 255, 0.65);
+            border-radius: 8px;
+            transform: scale(1.02);
         }
 
-        .tv-screen a:hover img {
-            transform: scale(1.06);
-            filter: brightness(1.12);
+        /* Haut gauche : Le Juste Prix */
+        .hs-prix {
+            top: 16%;
+            left: 13%;
+            width: 35%;
+            height: 27%;
+        }
+
+        /* Haut droite : Fa Si La Chanter */
+        .hs-fasila {
+            top: 16%;
+            left: 52%;
+            width: 35%;
+            height: 27%;
+        }
+
+        /* Bas gauche : Questions pour un Champion */
+        .hs-qpuc {
+            top: 45%;
+            left: 13%;
+            width: 35%;
+            height: 26%;
+        }
+
+        /* Bas droite : Le Maillon Faible */
+        .hs-maillon {
+            top: 45%;
+            left: 52%;
+            width: 35%;
+            height: 26%;
         }
 
         /* Panneau indépendant de la taille de la TV */
@@ -188,11 +190,7 @@
             .tv-wrapper {
                 height: auto;
                 width: 92vw;
-            }
-
-            .tv-wrapper img.tv-frame {
-                width: 100%;
-                height: auto;
+                max-width: 92vw;
             }
 
             .side-panel {
@@ -213,23 +211,12 @@
     <div id="playerCount">Joueurs : 0</div>
 
     <div class="layout">
-        <!-- Téléviseur cathodique + 4 logos confinés dans l'écran -->
         <div class="tv-wrapper">
-            <img src="images/tv.png" alt="TV années 90" class="tv-frame">
-            <div class="tv-screen">
-                <a href="justeprix.html" title="Le Juste Prix">
-                    <img src="images/prix.png" alt="Le Juste Prix">
-                </a>
-                <a href="fasila.html" title="Fa Si La Chanter">
-                    <img src="images/fasila.png" alt="Fa Si La Chanter">
-                </a>
-                <a href="qpuc.html" title="Questions pour un Champion">
-                    <img src="images/qpuc.png" alt="Questions pour un Champion">
-                </a>
-                <a href="maillon.html" title="Le Maillon Faible">
-                    <img src="images/maillon.png" alt="Le Maillon Faible">
-                </a>
-            </div>
+            <img src="images/tv_jeux.png" alt="TV années 90 et jeux" class="tv-frame">
+            <a href="justeprix.html" class="hotspot hs-prix" title="Le Juste Prix" aria-label="Le Juste Prix"></a>
+            <a href="fasila.html" class="hotspot hs-fasila" title="Fa Si La Chanter" aria-label="Fa Si La Chanter"></a>
+            <a href="qpuc.html" class="hotspot hs-qpuc" title="Questions pour un Champion" aria-label="Questions pour un Champion"></a>
+            <a href="maillon.html" class="hotspot hs-maillon" title="Le Maillon Faible" aria-label="Le Maillon Faible"></a>
         </div>
 
         <!-- QR Code & Tableau des scores -->
