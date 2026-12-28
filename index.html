@@ -21,13 +21,13 @@
             background-repeat: no-repeat;
             color: #ffffff;
             font-family: Arial, Helvetica, sans-serif;
-            min-height: 100vh;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
             position: relative;
-            overflow: hidden;
-            padding: 20px;
         }
 
         /* Compteur sobre en haut à droite */
@@ -37,10 +37,10 @@
             right: 25px;
             font-size: 1rem;
             color: #ffffff;
-            background: rgba(0, 0, 0, 0.6);
+            background: rgba(0, 0, 0, 0.65);
             padding: 8px 16px;
             border-radius: 6px;
-            letter-spacing: 0.5px;
+            z-index: 10;
         }
 
         /* Bouton son discret en haut à gauche */
@@ -48,67 +48,72 @@
             position: fixed;
             top: 20px;
             left: 25px;
-            background: rgba(0, 0, 0, 0.6);
+            background: rgba(0, 0, 0, 0.65);
             color: #ffffff;
             border: none;
             border-radius: 6px;
             padding: 8px 12px;
             font-size: 1rem;
             cursor: pointer;
+            z-index: 10;
         }
         #audioToggle:hover {
             background: rgba(0, 0, 0, 0.85);
         }
 
-        /* Conteneur principal : TV + Zone QR/Scores */
+        /* Conteneur principal */
         .layout {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 60px;
-            max-width: 1300px;
+            gap: 5vw;
             width: 100%;
-            flex-wrap: wrap;
+            height: 100%;
+            padding: 15px 40px;
         }
 
-        /* Conteneur de la TV */
-/* Conteneur de la TV agrandi */
+        /* Grande TV occupant presque toute la hauteur */
         .tv-wrapper {
             position: relative;
-            display: inline-block;
-            width: 760px;
-            max-width: 65vw;
+            height: 92vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .tv-wrapper img.tv-frame {
-            width: 100%;
-            height: auto;
+            height: 100%;
+            width: auto;
+            max-width: 65vw;
+            object-fit: contain;
             display: block;
             pointer-events: none;
         }
 
-        /* Grille 2x2 verrouillée pile dans l'écran noir de la TV */
+        /* Zone de l'écran noir verrouillée à l'intérieur de la TV */
         .tv-screen {
             position: absolute;
-            top: 13%;
+            top: 12%;
             left: 11%;
             width: 78%;
-            height: 60%;
+            height: 62%;
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-            grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-            gap: 10px;
-            padding: 12px;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 4%;
+            padding: 3%;
             overflow: hidden;
         }
 
         .tv-screen a {
+            position: relative;
             width: 100%;
             height: 100%;
+            min-width: 0;
+            min-height: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
             cursor: pointer;
             transition: transform 0.2s ease, filter 0.2s ease;
         }
@@ -119,10 +124,12 @@
         }
 
         .tv-screen img {
+            position: absolute;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
             object-fit: contain;
-            display: block;
         }
 
         /* Zone latérale : QR Code + Bouton scores */
@@ -168,18 +175,18 @@
     <div id="playerCount">Joueurs : 0</div>
 
     <div class="layout">
-        <!-- Téléviseur cathodique + 4 logos dans l'écran -->
+        <!-- Téléviseur cathodique + 4 logos dans l'ordre exact -->
         <div class="tv-wrapper">
             <img src="images/tv.png" alt="TV années 90" class="tv-frame">
             <div class="tv-screen">
                 <a href="justeprix.html" title="Le Juste Prix">
                     <img src="images/prix.png" alt="Le Juste Prix">
                 </a>
-                <a href="qpuc.html" title="Questions pour un Champion">
-                    <img src="images/qpuc.png" alt="Questions pour un Champion">
-                </a>
                 <a href="fasila.html" title="Fa Si La Chanter">
                     <img src="images/fasila.png" alt="Fa Si La Chanter">
+                </a>
+                <a href="qpuc.html" title="Questions pour un Champion">
+                    <img src="images/qpuc.png" alt="Questions pour un Champion">
                 </a>
                 <a href="maillon.html" title="Le Maillon Faible">
                     <img src="images/maillon.png" alt="Le Maillon Faible">
@@ -199,8 +206,8 @@
         const playerUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, '') + 'player.html';
         new QRCode(document.getElementById("qrcode"), {
             text: playerUrl,
-            width: 200,
-            height: 200,
+            width: 210,
+            height: 210,
             colorDark: "#000000",
             colorLight: "#ffffff",
             correctLevel: QRCode.CorrectLevel.H
