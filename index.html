@@ -72,11 +72,12 @@
         }
 
         /* Conteneur de la TV */
+/* Conteneur de la TV agrandi */
         .tv-wrapper {
             position: relative;
             display: inline-block;
-            width: 680px;
-            max-width: 90vw;
+            width: 760px;
+            max-width: 65vw;
         }
 
         .tv-wrapper img.tv-frame {
@@ -86,29 +87,28 @@
             pointer-events: none;
         }
 
-        /* Grille 2x2 strictement contenue dans l'écran de la TV */
+        /* Grille 2x2 verrouillée pile dans l'écran noir de la TV */
         .tv-screen {
             position: absolute;
-            top: 10%;
-            left: 9.5%;
-            width: 81%;
-            height: 67%;
+            top: 13%;
+            left: 11%;
+            width: 78%;
+            height: 60%;
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: 1fr 1fr;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
             gap: 10px;
-            padding: 10px;
+            padding: 12px;
             overflow: hidden;
         }
 
         .tv-screen a {
             width: 100%;
             height: 100%;
-            min-width: 0;
-            min-height: 0;
             display: flex;
             align-items: center;
             justify-content: center;
+            overflow: hidden;
             cursor: pointer;
             transition: transform 0.2s ease, filter 0.2s ease;
         }
@@ -119,11 +119,10 @@
         }
 
         .tv-screen img {
-            max-width: 100%;
-            max-height: 100%;
-            width: auto;
-            height: auto;
+            width: 100%;
+            height: 100%;
             object-fit: contain;
+            display: block;
         }
 
         /* Zone latérale : QR Code + Bouton scores */
