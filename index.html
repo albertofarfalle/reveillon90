@@ -3,237 +3,197 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Soirée Réveillon 90 - Le Grand Show</title>
+    <title>Réveillon 90</title>
     <!-- Librairies Firebase -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="config.js"></script>
-    <!-- Librairie pour générer le QR Code -->
+    <!-- Librairie QR Code -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Montserrat:wght@600;800&display=swap');
-
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            background: radial-gradient(circle at top, #1b0b42 0%, #09031a 100%);
+            background-color: #141414;
             color: #ffffff;
-            font-family: 'Montserrat', sans-serif;
+            font-family: Arial, Helvetica, sans-serif;
             min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        /* Compteur sobre en haut à droite */
+        #playerCount {
+            position: fixed;
+            top: 20px;
+            right: 25px;
+            font-size: 1rem;
+            color: #e0e0e0;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 8px 16px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Bouton son discret en haut à gauche */
+        #audioToggle {
+            position: fixed;
+            top: 20px;
+            left: 25px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e0e0e0;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        #audioToggle:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        /* Conteneur principal : TV + Zone QR/Scores */
+        .layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 60px;
+            max-width: 1200px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        /* Conteneur de la TV */
+        .tv-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 600px;
+            max-width: 90vw;
+        }
+
+        .tv-wrapper img.tv-frame {
+            width: 100%;
+            height: auto;
+            display: block;
+            pointer-events: none;
+        }
+
+        /* Grille 2x2 des 4 logos positionnée sur l'écran de la TV */
+        /* Note : on pourra ajuster top/left/width/height au millimètre selon ton image tv.png */
+        .tv-screen {
+            position: absolute;
+            top: 14%;
+            left: 11%;
+            width: 61%;
+            height: 67%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 10px;
+            padding: 12px;
+            align-items: center;
+            justify-items: center;
+        }
+
+        .tv-screen a {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+
+        .tv-screen a:hover {
+            transform: scale(1.08);
+            filter: brightness(1.15);
+        }
+
+        .tv-screen img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        /* Zone latérale : QR Code + Bouton scores */
+        .side-panel {
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 25px;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        h1 {
-            font-family: 'Bungee', cursive;
-            font-size: clamp(2rem, 5vw, 3.8rem);
-            color: #ffde00;
-            text-shadow: 0 0 15px rgba(255, 222, 0, 0.7), 4px 4px 0px #ff007f;
-            letter-spacing: 2px;
-        }
-
-        .subtitle {
-            font-size: 1.2rem;
-            color: #00f0ff;
-            text-transform: uppercase;
-            letter-spacing: 3px;
-            margin-top: 8px;
-        }
-
-        .main-container {
-            display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 30px;
-            width: 100%;
-            max-width: 1200px;
-            align-items: start;
-        }
-
-        @media (max-width: 900px) {
-            .main-container { grid-template-columns: 1fr; }
-        }
-
-        /* Grille des jeux */
-        .games-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
-        }
-
-        @media (max-width: 600px) {
-            .games-grid { grid-template-columns: 1fr; }
-        }
-
-        .game-card {
-            background: rgba(255, 255, 255, 0.08);
-            border: 3px solid;
-            border-radius: 16px;
-            padding: 25px 20px;
-            text-decoration: none;
-            color: white;
-            text-align: center;
-            transition: transform 0.2s, box-shadow 0.2s;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            min-height: 150px;
-        }
-
-        .game-card:hover {
-            transform: translateY(-6px) scale(1.02);
-        }
-
-        .game-card h2 {
-            font-family: 'Bungee', cursive;
-            font-size: 1.4rem;
-            margin-bottom: 10px;
-        }
-
-        .game-card p {
-            font-size: 0.9rem;
-            opacity: 0.85;
-        }
-
-        /* Couleurs spécifiques par émission */
-        .juste-prix { border-color: #ffde00; box-shadow: 0 0 15px rgba(255, 222, 0, 0.25); }
-        .juste-prix:hover { box-shadow: 0 0 30px rgba(255, 222, 0, 0.7); }
-        .juste-prix h2 { color: #ffde00; }
-
-        .qpuc { border-color: #00a2ff; box-shadow: 0 0 15px rgba(0, 162, 255, 0.25); }
-        .qpuc:hover { box-shadow: 0 0 30px rgba(0, 162, 255, 0.7); }
-        .qpuc h2 { color: #00d2ff; }
-
-        .fasila { border-color: #ff007f; box-shadow: 0 0 15px rgba(255, 0, 127, 0.25); }
-        .fasila:hover { box-shadow: 0 0 30px rgba(255, 0, 127, 0.7); }
-        .fasila h2 { color: #ff4da6; }
-
-        .maillon { border-color: #b5179e; box-shadow: 0 0 15px rgba(181, 23, 158, 0.25); }
-        .maillon:hover { box-shadow: 0 0 30px rgba(181, 23, 158, 0.7); }
-        .maillon h2 { color: #e0aaff; }
-
-        .scores-btn {
-            grid-column: 1 / -1;
-            background: linear-gradient(90deg, #ffde00, #ff8800);
-            color: #1a0b2e;
-            border: none;
-            border-radius: 12px;
-            padding: 18px;
-            font-family: 'Bungee', cursive;
-            font-size: 1.4rem;
-            text-align: center;
-            text-decoration: none;
-            box-shadow: 0 6px 20px rgba(255, 136, 0, 0.4);
-            transition: transform 0.2s;
-        }
-
-        .scores-btn:hover { transform: scale(1.03); }
-
-        /* Panneau QR Code */
-        .qr-panel {
-            background: rgba(255, 255, 255, 0.1);
-            border: 3px solid #00f0ff;
-            border-radius: 16px;
-            padding: 25px;
-            text-align: center;
-            box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
-        }
-
-        .qr-panel h3 {
-            font-family: 'Bungee', cursive;
-            color: #00f0ff;
-            font-size: 1.3rem;
-            margin-bottom: 15px;
+            gap: 28px;
         }
 
         #qrcode {
-            background: white;
-            padding: 12px;
+            background: #ffffff;
+            padding: 14px;
             border-radius: 10px;
-            display: inline-block;
-            margin-bottom: 15px;
         }
 
-        .players-badge {
-            background: #ff007f;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-weight: 800;
-            display: inline-block;
-            margin-top: 10px;
+        .scores-btn {
+            background-color: #ffffff;
+            color: #141414;
+            text-decoration: none;
+            font-weight: bold;
             font-size: 1rem;
+            padding: 14px 28px;
+            border-radius: 8px;
+            transition: background-color 0.2s, transform 0.2s;
         }
 
-        .player-url {
-            font-size: 0.75rem;
-            color: #aaa;
-            word-break: break-all;
-            margin-top: 8px;
+        .scores-btn:hover {
+            background-color: #e0e0e0;
+            transform: scale(1.03);
         }
     </style>
 </head>
 <body>
 
-    <header>
-        <h1>RÉVEILLON 90</h1>
-        <div class="subtitle">★ Le Grand Show de la Famille Française ★</div>
-    </header>
+    <!-- Audio main.mp3 -->
+    <audio id="bgMusic" src="audio/main.mp3" autoplay loop></audio>
+    <button id="audioToggle" title="Son">🔇</button>
 
-    <div class="main-container">
-        <!-- Menu des jeux -->
-        <div class="games-grid">
-            <a href="justeprix.html" class="game-card juste-prix">
-                <h2>💰 Le Juste Prix</h2>
-                <p>Estimez les objets cultes des années 90 !</p>
-            </a>
+    <!-- Compteur sobre -->
+    <div id="playerCount">Joueurs : 0</div>
 
-            <a href="qpuc.html" class="game-card qpuc">
-                <h2>🧠 Questions pour un Champion</h2>
-                <p>Buzzers, chronos et culture générale !</p>
-            </a>
-
-            <a href="fasila.html" class="game-card fasila">
-                <h2>🎤 Fa Si La Chanter</h2>
-                <p>Blind test & paroles à retrouver !</p>
-            </a>
-
-            <a href="maillon.html" class="game-card maillon">
-                <h2>⛓️ Le Maillon Faible</h2>
-                <p>Faites la chaîne et éliminez le maillon faible !</p>
-            </a>
-
-            <a href="scores.html" class="scores-btn">
-                🏆 TABLEAU DES SCORES &amp; CLASSEMENT
-            </a>
+    <div class="layout">
+        <!-- Téléviseur cathodique + 4 logos dans l'écran -->
+        <div class="tv-wrapper">
+            <img src="images/tv.png" alt="TV années 90" class="tv-frame">
+            <div class="tv-screen">
+                <a href="justeprix.html" title="Le Juste Prix">
+                    <img src="images/prix.png" alt="Le Juste Prix">
+                </a>
+                <a href="qpuc.html" title="Questions pour un Champion">
+                    <img src="images/qpuc.png" alt="Questions pour un Champion">
+                </a>
+                <a href="fasila.html" title="Fa Si La Chanter">
+                    <img src="images/fasila.png" alt="Fa Si La Chanter">
+                </a>
+                <a href="maillon.html" title="Le Maillon Faible">
+                    <img src="images/maillon.png" alt="Le Maillon Faible">
+                </a>
+            </div>
         </div>
 
-        <!-- Panneau QR Code pour rejoindre -->
-        <div class="qr-panel">
-            <h3>Rejoindre la partie</h3>
+        <!-- QR Code & Tableau des scores -->
+        <div class="side-panel">
             <div id="qrcode"></div>
-            <p>Scannez ce QR Code avec votre téléphone pour choisir votre pseudo !</p>
-            <div class="players-badge" id="playerCount">0 joueur connecté</div>
-            <div class="player-url" id="urlDisplay"></div>
+            <a href="scores.html" class="scores-btn">Tableau des scores</a>
         </div>
     </div>
 
     <script>
-        // Génération automatique du QR Code vers la page joueur
+        // Génération automatique du QR Code vers player.html
         const playerUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, '') + 'player.html';
-        document.getElementById('urlDisplay').textContent = playerUrl;
-
         new QRCode(document.getElementById("qrcode"), {
             text: playerUrl,
-            width: 180,
-            height: 180,
-            colorDark: "#09031a",
+            width: 200,
+            height: 200,
+            colorDark: "#000000",
             colorLight: "#ffffff",
             correctLevel: QRCode.CorrectLevel.H
         });
@@ -242,7 +202,29 @@
         db.ref('players').on('value', (snapshot) => {
             const players = snapshot.val() || {};
             const count = Object.keys(players).length;
-            document.getElementById('playerCount').textContent = count + (count > 1 ? ' joueurs connectés' : ' joueur connecté');
+            document.getElementById('playerCount').textContent = 'Joueurs : ' + count;
+        });
+
+        // Gestion simple du son (contourne le blocage autoplay des navigateurs)
+        const audio = document.getElementById('bgMusic');
+        const toggleBtn = document.getElementById('audioToggle');
+
+        function updateIcon() {
+            toggleBtn.textContent = audio.paused ? '🔇' : '🔊';
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            if (audio.paused) {
+                audio.play();
+            } else {
+                audio.pause();
+            }
+            updateIcon();
+        });
+
+        audio.play().then(updateIcon).catch(() => {
+            // En attente d'un clic utilisateur si bloqué par le navigateur
+            updateIcon();
         });
     </script>
 
