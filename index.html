@@ -11,20 +11,7 @@
     <!-- Librairie QR Code -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        :root {
-            /* À ajuster finement selon les bords exacts de l'écran dans images/tv.png */
-            --screen-top: 12.5%;
-            --screen-left: 20.5%;
-            --screen-width: 59.5%;
-            --screen-height: 64.5%;
-            --panel-width: clamp(210px, 20vw, 280px);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             background-color: #141414;
@@ -34,9 +21,9 @@
             background-repeat: no-repeat;
             color: #ffffff;
             font-family: Arial, Helvetica, sans-serif;
-            min-height: 100dvh;
-            width: 100%;
-            overflow-x: hidden;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -46,85 +33,79 @@
         /* Compteur sobre en haut à droite */
         #playerCount {
             position: fixed;
-            top: clamp(12px, 2vh, 20px);
-            right: clamp(12px, 2vw, 25px);
-            font-size: clamp(0.85rem, 1.1vw, 1rem);
+            top: 20px;
+            right: 25px;
+            font-size: 1rem;
             color: #ffffff;
-            background: rgba(0, 0, 0, 0.72);
+            background: rgba(0, 0, 0, 0.65);
             padding: 8px 16px;
             border-radius: 6px;
             z-index: 20;
-            backdrop-filter: blur(4px);
         }
 
         /* Bouton son discret en haut à gauche */
         #audioToggle {
             position: fixed;
-            top: clamp(12px, 2vh, 20px);
-            left: clamp(12px, 2vw, 25px);
-            background: rgba(0, 0, 0, 0.72);
+            top: 20px;
+            left: 25px;
+            background: rgba(0, 0, 0, 0.65);
             color: #ffffff;
             border: none;
             border-radius: 6px;
             padding: 8px 12px;
-            font-size: clamp(0.9rem, 1.2vw, 1.05rem);
+            font-size: 1rem;
             cursor: pointer;
             z-index: 20;
-            transition: background-color 0.2s ease, transform 0.15s ease;
         }
         #audioToggle:hover {
-            background: rgba(0, 0, 0, 0.9);
-            transform: scale(1.05);
+            background: rgba(0, 0, 0, 0.85);
         }
 
-        /* Conteneur principal fluide : TV + panneau latéral */
+        /* Conteneur principal : laisse de la place au panneau fixe à droite */
         .layout {
             width: 100%;
-            min-height: 100dvh;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) var(--panel-width);
-            align-items: center;
-            justify-items: center;
-            gap: clamp(16px, 3vw, 48px);
-            padding: clamp(56px, 6vh, 72px) clamp(16px, 3vw, 36px) 24px;
-        }
-
-        /* TV grande et fluide, bornée en hauteur et en largeur */
-        .tv-wrapper {
-            position: relative;
-            width: min(100%, calc((100dvh - 104px) * 1.25));
-            max-height: calc(100dvh - 96px);
+            height: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 12px 270px 12px 24px;
+        }
+
+        /* TV agrandie (proche de la maquette de référence, sans écraser le QR Code) */
+        .tv-wrapper {
+            position: relative;
+            height: 112vh;
+            width: auto;
+            display: inline-block;
+            line-height: 0;
         }
 
         .tv-wrapper img.tv-frame {
-            width: 100%;
-            height: auto;
-            max-height: calc(100dvh - 96px);
-            object-fit: contain;
+            height: 100%;
+            width: auto;
+            max-width: none;
             display: block;
             pointer-events: none;
-            user-select: none;
         }
 
-        /* Grille 2x2 strictement contenue dans l'écran cathodique */
+        /* Grille 2x2 calée sur l'écran noir de tv.png */
         .tv-screen {
             position: absolute;
-            top: var(--screen-top);
-            left: var(--screen-left);
-            width: var(--screen-width);
-            height: var(--screen-height);
+            top: 13.5%;
+            left: 12.5%;
+            width: 75%;
+            height: 58.5%;
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: repeat(2, minmax(0, 1fr));
-            gap: clamp(6px, 1.4%, 18px);
-            padding: clamp(8px, 2.2%, 22px);
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+            gap: clamp(8px, 1.5vh, 22px);
+            padding: clamp(8px, 1.5vh, 20px);
+            background: transparent;
+            border: none;
             overflow: hidden;
-            z-index: 2;
         }
 
+        /* Liens nus : aucun voile gris, aucun fond, aucun cadre */
         .tv-screen a {
             position: relative;
             width: 100%;
@@ -134,59 +115,52 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: clamp(4px, 1%, 10px);
-            border-radius: 8px;
-            background: rgba(0, 0, 0, 0.25);
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            outline: none;
             overflow: hidden;
             cursor: pointer;
-            text-decoration: none;
-            transition: transform 0.18s ease, filter 0.18s ease, background-color 0.18s ease;
+            transition: transform 0.2s ease, filter 0.2s ease;
         }
 
-        .tv-screen a:hover,
-        .tv-screen a:focus-visible {
-            transform: scale(1.04);
-            filter: brightness(1.15);
-            background: rgba(255, 255, 255, 0.08);
-            outline: 2px solid rgba(255, 255, 255, 0.65);
+        .tv-screen a:hover {
+            transform: scale(1.06);
+            filter: brightness(1.12);
+            background: transparent;
         }
 
         .tv-screen img {
-            width: 100%;
-            height: 100%;
             max-width: 100%;
             max-height: 100%;
+            width: auto;
+            height: auto;
             object-fit: contain;
             display: block;
-            pointer-events: none;
+            background: transparent;
+            border: none;
+            box-shadow: none;
         }
 
-        /* Panneau latéral QR Code + Scores */
+        /* Panneau indépendant de la taille de la TV */
         .side-panel {
-            width: 100%;
+            position: fixed;
+            right: 32px;
+            top: 50%;
+            transform: translateY(-50%);
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: clamp(16px, 2.5vh, 24px);
+            gap: 24px;
             z-index: 10;
         }
 
         #qrcode {
             background: #ffffff;
-            padding: 12px;
+            padding: 14px;
             border-radius: 10px;
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        #qrcode img,
-        #qrcode canvas {
-            display: block;
-            width: clamp(140px, 14vw, 210px) !important;
-            height: clamp(140px, 14vw, 210px) !important;
         }
 
         .scores-btn {
@@ -194,13 +168,10 @@
             color: #141414;
             text-decoration: none;
             font-weight: bold;
-            font-size: clamp(0.9rem, 1.1vw, 1rem);
-            padding: 14px 24px;
+            font-size: 1rem;
+            padding: 14px 28px;
             border-radius: 8px;
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-            text-align: center;
-            width: 100%;
-            max-width: 234px;
             transition: background-color 0.2s, transform 0.2s;
         }
 
@@ -209,32 +180,38 @@
             transform: scale(1.03);
         }
 
-        /* Tablettes & mobiles */
-        @media (max-width: 960px) {
+        @media (max-width: 1000px) {
+            body {
+                overflow-y: auto;
+                height: auto;
+                min-height: 100vh;
+                flex-direction: column;
+            }
+
             .layout {
-                grid-template-columns: 1fr;
-                padding-top: 72px;
-                padding-bottom: 36px;
+                height: auto;
+                padding: 70px 16px 24px;
             }
 
             .tv-wrapper {
-                width: min(94vw, 680px);
-                max-height: none;
+                height: auto;
+                width: 92vw;
             }
 
             .tv-wrapper img.tv-frame {
-                max-height: none;
+                width: 100%;
+                height: auto;
+            }
+
+            .tv-screen {
+                gap: 6px;
+                padding: 6px;
             }
 
             .side-panel {
-                flex-direction: row;
-                flex-wrap: wrap;
-                max-width: 520px;
-            }
-
-            .scores-btn {
-                width: auto;
-                min-width: 190px;
+                position: static;
+                transform: none;
+                margin-bottom: 32px;
             }
         }
     </style>
@@ -276,12 +253,8 @@
     </div>
 
     <script>
-        // Génération automatique du QR Code vers player.html (gère / et /index.html)
-        const basePath = window.location.pathname.endsWith('/')
-            ? window.location.pathname
-            : window.location.pathname.replace(/[^/]+$/, '');
-        const playerUrl = `${window.location.origin}${basePath}player.html`;
-
+        // Génération automatique du QR Code vers player.html
+        const playerUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, '') + 'player.html';
         new QRCode(document.getElementById("qrcode"), {
             text: playerUrl,
             width: 210,
@@ -292,13 +265,11 @@
         });
 
         // Mise à jour en temps réel du nombre de joueurs depuis Firebase
-        if (typeof db !== 'undefined') {
-            db.ref('players').on('value', (snapshot) => {
-                const players = snapshot.val() || {};
-                const count = Object.keys(players).length;
-                document.getElementById('playerCount').textContent = 'Joueurs : ' + count;
-            });
-        }
+        db.ref('players').on('value', (snapshot) => {
+            const players = snapshot.val() || {};
+            const count = Object.keys(players).length;
+            document.getElementById('playerCount').textContent = 'Joueurs : ' + count;
+        });
 
         // Gestion simple du son
         const audio = document.getElementById('bgMusic');
@@ -310,7 +281,7 @@
 
         toggleBtn.addEventListener('click', () => {
             if (audio.paused) {
-                audio.play().catch(() => {});
+                audio.play();
             } else {
                 audio.pause();
             }
