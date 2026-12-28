@@ -40,7 +40,7 @@
             background: rgba(0, 0, 0, 0.65);
             padding: 8px 16px;
             border-radius: 6px;
-            z-index: 10;
+            z-index: 20;
         }
 
         /* Bouton son discret en haut à gauche */
@@ -55,39 +55,36 @@
             padding: 8px 12px;
             font-size: 1rem;
             cursor: pointer;
-            z-index: 10;
+            z-index: 20;
         }
         #audioToggle:hover {
             background: rgba(0, 0, 0, 0.85);
         }
 
-/* Conteneur principal */
+        /* Conteneur principal sans contrainte qui écrase le panneau latéral */
         .layout {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 32px;
             width: 100%;
             height: 100%;
-            padding: 16px 40px 16px 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 280px 16px 24px;
         }
 
-        /* TV agrandie pour matcher la maquette */
+        /* TV grande et fluide selon la résolution */
         .tv-wrapper {
             position: relative;
-            flex: 0 0 auto;
-            height: 96vh;
-            max-width: 72vw;
-            display: flex;
+            height: 94vh;
+            width: auto;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
         }
 
         .tv-wrapper img.tv-frame {
-            width: auto;
             height: 100%;
-            max-width: 100%;
-            object-fit: contain;
+            width: auto;
+            max-width: none;
             display: block;
             pointer-events: none;
         }
@@ -95,12 +92,23 @@
         /* Masqué le temps de valider la taille de la TV */
         .tv-screen {
             display: none;
+            position: absolute;
+            top: 12%;
+            left: 11%;
+            width: 78%;
+            height: 60%;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 12px;
+            padding: 12px;
         }
 
         .tv-screen a {
             position: relative;
             width: 100%;
             height: 100%;
+            min-width: 0;
+            min-height: 0;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -120,14 +128,20 @@
             width: auto;
             height: auto;
             object-fit: contain;
+            display: block;
         }
 
-        /* Zone latérale : QR Code + Bouton scores */
+        /* Panneau indépendant de la taille de la TV */
         .side-panel {
+            position: fixed;
+            right: 32px;
+            top: 50%;
+            transform: translateY(-50%);
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 28px;
+            gap: 24px;
+            z-index: 10;
         }
 
         #qrcode {
@@ -152,6 +166,36 @@
         .scores-btn:hover {
             background-color: #e0e0e0;
             transform: scale(1.03);
+        }
+
+        @media (max-width: 1000px) {
+            body {
+                overflow-y: auto;
+                height: auto;
+                min-height: 100vh;
+                flex-direction: column;
+            }
+
+            .layout {
+                height: auto;
+                padding: 70px 16px 24px;
+            }
+
+            .tv-wrapper {
+                height: auto;
+                width: 92vw;
+            }
+
+            .tv-wrapper img.tv-frame {
+                width: 100%;
+                height: auto;
+            }
+
+            .side-panel {
+                position: static;
+                transform: none;
+                margin-bottom: 32px;
+            }
         }
     </style>
 </head>
