@@ -76,9 +76,8 @@
             position: relative;
             height: 94vh;
             width: auto;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
+            display: inline-block;
+            line-height: 0;
         }
 
         .tv-wrapper img.tv-frame {
@@ -89,18 +88,19 @@
             pointer-events: none;
         }
 
-        /* Masqué le temps de valider la taille de la TV */
+        /* Grille 2x2 calée sur l'écran noir de tv.png */
         .tv-screen {
-            display: none;
             position: absolute;
-            top: 12%;
-            left: 11%;
-            width: 78%;
-            height: 60%;
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: 1fr 1fr;
-            gap: 12px;
-            padding: 12px;
+            top: 13.5%;
+            left: 12.5%;
+            width: 75%;
+            height: 58.5%;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+            gap: clamp(8px, 1.5vh, 22px);
+            padding: clamp(8px, 1.5vh, 20px);
+            overflow: hidden;
         }
 
         .tv-screen a {
@@ -114,17 +114,18 @@
             justify-content: center;
             overflow: hidden;
             cursor: pointer;
+            border-radius: 6px;
             transition: transform 0.2s ease, filter 0.2s ease;
         }
 
         .tv-screen a:hover {
-            transform: scale(1.06);
+            transform: scale(1.05);
             filter: brightness(1.15);
         }
 
         .tv-screen img {
-            max-width: 95%;
-            max-height: 95%;
+            max-width: 100%;
+            max-height: 100%;
             width: auto;
             height: auto;
             object-fit: contain;
@@ -189,6 +190,11 @@
             .tv-wrapper img.tv-frame {
                 width: 100%;
                 height: auto;
+            }
+
+            .tv-screen {
+                gap: 6px;
+                padding: 6px;
             }
 
             .side-panel {
