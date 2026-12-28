@@ -72,48 +72,44 @@
             padding: 15px 40px;
         }
 
-        /* Grande TV occupant presque toute la hauteur */
+        /* Conteneur qui épouse EXACTEMENT la taille de l'image TV */
         .tv-wrapper {
             position: relative;
-            height: 92vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            display: inline-block;
+            height: 85vh;
+            line-height: 0;
         }
 
         .tv-wrapper img.tv-frame {
-            height: 100%;
+            height: 85vh;
             width: auto;
-            max-width: 65vw;
-            object-fit: contain;
             display: block;
             pointer-events: none;
         }
 
-        /* Zone de l'écran noir verrouillée à l'intérieur de la TV */
+        /* Grille 2x2 strictement à l'intérieur de l'écran noir */
         .tv-screen {
             position: absolute;
             top: 12%;
             left: 11%;
             width: 78%;
-            height: 62%;
+            height: 60%;
             display: grid;
             grid-template-columns: 1fr 1fr;
             grid-template-rows: 1fr 1fr;
-            gap: 4%;
-            padding: 3%;
-            overflow: hidden;
+            gap: 12px;
+            padding: 12px;
+            box-sizing: border-box;
         }
 
         .tv-screen a {
             position: relative;
             width: 100%;
             height: 100%;
-            min-width: 0;
-            min-height: 0;
             display: flex;
             align-items: center;
             justify-content: center;
+            overflow: hidden;
             cursor: pointer;
             transition: transform 0.2s ease, filter 0.2s ease;
         }
@@ -124,11 +120,10 @@
         }
 
         .tv-screen img {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            max-width: 95%;
+            max-height: 95%;
+            width: auto;
+            height: auto;
             object-fit: contain;
         }
 
