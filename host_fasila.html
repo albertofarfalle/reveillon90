@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Présentateur - Fa Si La Chanter</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="config.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #1f052e;
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .card { background: rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 14px; }
+        .row { display: flex; gap: 10px; }
+        button {
+            flex: 1;
+            padding: 14px 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .btn-green { background: #2ecc71; color: #141414; }
+        .btn-gold { background: #ffd700; color: #141414; }
+        .btn-blue { background: #38b6ff; color: #141414; }
+        .btn-red { background: #e74c3c; color: #fff; }
+        .buzzed { text-align: center; font-size: 1.4rem; font-weight: bold; color: #ffd700; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div id="buzzedDisplay" class="buzzed">En attente d'un buzz...</div>
+        <div class="row">
+            <button class="btn-green" onclick="addPoint(0.5, 'Titre trouvé (+0,5)')">🎵 Titre (+0,5)</button>
+            <button class="btn-green" onclick="addPoint(0.5, 'Artiste trouvé (+0,5)')">🎤 Artiste (+0,5)</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+            <button class="btn-gold" onclick="addPoint(0.5, 'Bonus difficulté (+0,5)')">⭐ Bonus (+0,5)</button>
+            <button class="btn-red" onclick="clearBuzz('Mauvaise réponse — Buzzers ouverts !')">❌ Débloquer</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+            <button class="btn-blue" onclick="clearBuzz('')">🔄 Manche suivante (Ouvrir buzzers)</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="margin-bottom:6px; color:#ff79c6; font-weight:bold;">Scores Fa Si La Chanter :</div>
+        <div id="scoresList" style="font-size:1rem; line-height:1.7;"></div>
+    </div>
+
+    <div class="card">
+        <button class="btn-red" style="width:100%;" onclick="resetGame()">↻ Remettre Fa Si La Chanter à zéro</button>
+    </div>
+
+    <script>
+        let players = {};
+        let state = { buzzedPlayerId: null, points: {} };
+
+        db.ref('buzz').on('child_added', snap => {
+            const data = snap.val();
+            if (!data || state.buzzedPlayerId) return;
+            db.ref('fasila/buzzedPlayerId').set(data.playerId);
+        });
+
+        function addPoint(amount, label) {
+            const pid = state.buzzedPlayerId;
+            if (!pid) { alert('Personne n\'a encore buzzé !'); return; }
+
+            const newPts = Object.assign({}, state.points);
+            newPts[pid] = Math.round(((newPts[pid] || 0) + amount) * 10) / 10;
+
+            db.ref('players/' + pid + '/score').transaction(s => Math.round(((s || 0) + amount) * 10) / 10);
+            db.ref('fasila').update({
+                points: newPts,
+                feedback: `${players[pid]?.name || 'Joueur'} : ${label}`,
+                feedbackType: 'good'
+            });
+        }
+
+        function clearBuzz(msg) {
+            db.ref('buzz').remove();
+            db.ref('fasila').update({
+                buzzedPlayerId: null,
+                feedback: msg,
+                feedbackType: msg ? 'bad' : ''
+            });
+        }
+
+        function resetGame() {
+            db.ref('buzz').remove();
+            db.ref('fasila').set({
+                buzzedPlayerId: null,
+                points: {},
+                feedback: '',
+                feedbackType: ''
+            });
+        }
+
+        db.ref('players').on('value', snap => { players = snap.val() || {}; render(); });
+        db.ref('fasila').on('value', snap => {
+            if (snap.val()) {
+                state = Object.assign({ buzzedPlayerId: null, points: {} }, snap.val());
+                render();
+            }
+        });
+
+        function render() {
+            document.getElementById('buzzedDisplay').textContent =
+                state.buzzedPlayerId && players[state.buzzedPlayerId]
+                    ? `🎤 ${players[state.buzzedPlayerId].name} a buzzé !`
+                    : "En attente d'un buzz...";
+
+            const pts = state.points || {};
+            document.getElementById('scoresList').innerHTML = Object.keys(players)
+                .map(id => `• ${players[id].name} : <strong>${pts[id] || 0} pt${(pts[id] || 0) > 1 ? 's' : ''}</strong>`)
+                .join('<br>');
+        }
+    </script>
+</body>
+</html>
