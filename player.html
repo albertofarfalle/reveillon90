@@ -30,7 +30,38 @@
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
         }
         h1 { font-size: 1.6rem; margin-bottom: 10px; }
-        p { color: #cccccc; margin-bottom: 18px; font-size: 0.95rem; }
+        p { color: #cccccc; margin-bottom: 16px; font-size: 0.95rem; }
+        .avatar-picker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .avatar-preview {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #00d2ff;
+            background: #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.4rem;
+            overflow: hidden;
+        }
+        .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .btn-photo {
+            display: inline-block;
+            background: #333;
+            color: #fff;
+            border: 1px solid #00d2ff;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
         input[type="text"], input[type="number"] {
             width: 100%;
             padding: 14px;
@@ -64,11 +95,21 @@
             gap: 18px;
         }
         .player-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
             background: rgba(255, 255, 255, 0.12);
-            padding: 10px 20px;
-            border-radius: 30px;
-            font-size: 1.1rem;
+            padding: 8px 20px 8px 8px;
+            border-radius: 40px;
+            font-size: 1.15rem;
             font-weight: bold;
+        }
+        .player-badge img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #00d2ff;
         }
         .buzzer-btn {
             width: 220px;
@@ -87,7 +128,7 @@
         .buzzer-btn:active { transform: translateY(10px); box-shadow: 0 2px 0 #660000; }
         .vote-btn {
             width: 100%;
-            padding: 14px;
+            padding: 12px;
             font-size: 1.1rem;
             font-weight: bold;
             background: #0077cc;
@@ -96,7 +137,12 @@
             border-radius: 10px;
             cursor: pointer;
             margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
         }
+        .vote-btn img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
         .done-box {
             background: rgba(46, 204, 113, 0.2);
             border: 1px solid #2ecc71;
@@ -122,16 +168,25 @@
 
     <div id="joinView" class="card">
         <h1>Réveillon 90 🎉</h1>
-        <p>Entre ton prénom ou ton pseudo pour rejoindre la partie :</p>
+        <p>Ajoute ta photo (optionnel) et ton prénom :</p>
+
+        <div class="avatar-picker">
+            <div class="avatar-preview" id="avatarPreview">😎</div>
+            <label for="avatarInput" class="btn-photo">📷 Prendre un selfie / Photo</label>
+            <input type="file" id="avatarInput" accept="image/*" capture="user" style="display:none;">
+        </div>
+
         <input type="text" id="pseudoInput" placeholder="Ex: Julie" maxlength="16" autocomplete="off">
         <button class="btn-main" id="joinBtn">Rejoindre la partie</button>
     </div>
 
     <div id="gameView">
-        <div class="player-badge" id="playerNameDisplay">Joueur</div>
+        <div class="player-badge" id="playerBadge">
+            <span id="playerNameDisplay">Joueur</span>
+        </div>
         <button class="buzzer-btn" id="buzzerBtn">BUZZ !</button>
         <div class="status-msg" id="statusMsg">En attente du présentateur...</div>
-        <button class="btn-logout" id="logoutBtn">Changer de pseudo</button>
+        <button class="btn-logout" id="logoutBtn">Changer de pseudo / photo</button>
     </div>
 
     <div id="voteView" class="card">
@@ -154,12 +209,40 @@
         const gameView = document.getElementById('gameView');
         const voteView = document.getElementById('voteView');
         const priceView = document.getElementById('priceView');
+        const avatarInput = document.getElementById('avatarInput');
+        const avatarPreview = document.getElementById('avatarPreview');
 
         let playerId = localStorage.getItem('reveillon90_playerId');
         let playerName = localStorage.getItem('reveillon90_playerName');
+        let playerAvatar = localStorage.getItem('reveillon90_playerAvatar') || '';
         let allPlayers = {};
         let maillonState = { phase: 'idle', eliminated: {}, votes: {} };
         let justeState = { phase: 'idle', timeLeft: 10, guesses: {} };
+
+        // Compression de la photo en miniature carrée 150x150 JPEG
+        avatarInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const size = 150;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const minDim = Math.min(img.width, img.height);
+                    const sx = (img.width - minDim) / 2;
+                    const sy = (img.height - minDim) / 2;
+                    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+                    playerAvatar = canvas.toDataURL('image/jpeg', 0.7);
+                    avatarPreview.innerHTML = `<img src="${playerAvatar}" alt="Avatar">`;
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
 
         function updateScreen() {
             if (!playerId || !playerName) {
@@ -170,7 +253,8 @@
                 return;
             }
             joinView.style.display = 'none';
-            document.getElementById('playerNameDisplay').textContent = playerName;
+            const badge = document.getElementById('playerBadge');
+            badge.innerHTML = (playerAvatar ? `<img src="${playerAvatar}" alt="">` : '') + `<span>${playerName}</span>`;
 
             if (justeState.phase === 'guessing') {
                 gameView.style.display = 'none';
@@ -202,9 +286,11 @@
             }
             const elim = maillonState.eliminated || {};
             const targets = Object.keys(allPlayers).filter(id => id !== playerId && !elim[id]);
-            voteList.innerHTML = targets.map(id =>
-                `<button class="vote-btn" onclick="castVote('${id}')">${(allPlayers[id] && allPlayers[id].name) || 'Joueur'}</button>`
-            ).join('');
+            voteList.innerHTML = targets.map(id => {
+                const p = allPlayers[id] || {};
+                const av = p.avatar ? `<img src="${p.avatar}" alt="">` : '';
+                return `<button class="vote-btn" onclick="castVote('${id}')">${av}<span>${p.name || 'Joueur'}</span></button>`;
+            }).join('');
         }
 
         window.castVote = function(targetId) {
@@ -228,7 +314,11 @@
                 if (snap.val()) { justeState = Object.assign({ phase: 'idle', timeLeft: 10, guesses: {} }, snap.val()); updateScreen(); }
             });
             if (playerId && playerName) {
-                try { db.ref('players/' + playerId).update({ name: playerName, online: true }); } catch (e) {}
+                try {
+                    const upd = { name: playerName, online: true };
+                    if (playerAvatar) upd.avatar = playerAvatar;
+                    db.ref('players/' + playerId).update(upd);
+                } catch (e) {}
             }
         }
         updateScreen();
@@ -240,7 +330,13 @@
             playerName = name;
             localStorage.setItem('reveillon90_playerId', playerId);
             localStorage.setItem('reveillon90_playerName', playerName);
-            db.ref('players/' + playerId).set({ name: playerName, score: 0, online: true }).then(updateScreen);
+            if (playerAvatar) localStorage.setItem('reveillon90_playerAvatar', playerAvatar);
+            db.ref('players/' + playerId).set({
+                name: playerName,
+                avatar: playerAvatar || '',
+                score: 0,
+                online: true
+            }).then(updateScreen);
         });
 
         document.getElementById('buzzerBtn').addEventListener('click', () => {
@@ -254,7 +350,9 @@
             if (playerId && typeof db !== 'undefined') db.ref('players/' + playerId).remove();
             localStorage.removeItem('reveillon90_playerId');
             localStorage.removeItem('reveillon90_playerName');
-            playerId = null; playerName = null;
+            localStorage.removeItem('reveillon90_playerAvatar');
+            playerId = null; playerName = null; playerAvatar = '';
+            avatarPreview.innerHTML = '😎';
             document.getElementById('pseudoInput').value = '';
             updateScreen();
         });
