@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Questions pour un Champion - Réveillon 90</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="config.js"></script>
+    <script src="questions_qpuc.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: radial-gradient(circle at center, #0a2e63 0%, #030d21 100%);
+            color: #ffffff;
+            font-family: Arial, Helvetica, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 36px;
+        }
+        .top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-ui {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 10px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .logo-img { max-height: 80px; width: auto; object-fit: contain; }
+        .main-stage {
+            flex: 1;
+            width: 100%;
+            max-width: 1050px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            text-align: center;
+        }
+        .theme-badge {
+            padding: 8px 24px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            background: #f1c40f;
+            color: #141414;
+        }
+        .question-box {
+            background: rgba(0, 0, 0, 0.55);
+            border: 3px solid #38b6ff;
+            border-radius: 20px;
+            padding: 36px 48px;
+            width: 100%;
+            font-size: 2.3rem;
+            font-weight: bold;
+            line-height: 1.35;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+        }
+        .buzz-banner {
+            font-size: 2.2rem;
+            font-weight: bold;
+            padding: 14px 40px;
+            border-radius: 14px;
+            background: linear-gradient(90deg, #ff9900, #ffd700);
+            color: #141414;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.7);
+            display: none;
+        }
+        .feedback { font-size: 1.8rem; font-weight: bold; min-height: 36px; }
+        .good { color: #2ecc71; }
+        .bad { color: #ff4d4d; }
+        .players-bar {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .p-chip {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            border: 2px solid transparent;
+        }
+        .p-chip.buzzed {
+            background: #ffd700;
+            color: #141414;
+            font-weight: bold;
+            border-color: #fff;
+        }
+        .winner-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 13, 33, 0.94);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: 30;
+            text-align: center;
+            padding: 20px;
+        }
+        .winner-overlay h2 { font-size: 3rem; color: #ffd700; }
+        .winner-overlay p { font-size: 1.4rem; line-height: 1.8; }
+    </style>
+</head>
+<body>
+
+    <audio id="qpucAudio" src="audio/qpuc.mp3" autoplay loop></audio>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn-ui">← Accueil</a>
+        <img src="images/qpuc.png" alt="Questions pour un Champion" class="logo-img">
+        <button id="soundBtn" class="btn-ui">🔇 Son</button>
+    </div>
+
+    <div class="main-stage">
+        <div id="themeBadge" class="theme-badge">En attente...</div>
+        <div id="questionBox" class="question-box">Préparez vos buzzers !</div>
+        <div id="buzzBanner" class="buzz-banner"></div>
+        <div id="feedback" class="feedback"></div>
+    </div>
+
+    <div id="playersBar" class="players-bar"></div>
+
+    <div id="winnerOverlay" class="winner-overlay">
+        <h2>🏆 Fin de Questions pour un Champion ! 🏆</h2>
+        <p id="finalSummary"></p>
+        <a href="scores.html" class="btn-ui" style="background:#ffd700;color:#141414;font-size:1.2rem;">Voir le Tableau des scores</a>
+    </div>
+
+    <script>
+        const audio = document.getElementById('qpucAudio');
+        const soundBtn = document.getElementById('soundBtn');
+        function updateSoundIcon() { soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son'; }
+        soundBtn.addEventListener('click', () => {
+            if (audio.paused) audio.play(); else audio.pause();
+            updateSoundIcon();
+        });
+        audio.play().then(updateSoundIcon).catch(updateSoundIcon);
+
+        const THEME_COLORS = {
+            "Géographie": "#3498db",
+            "Divertissement": "#e91e63",
+            "Histoire": "#f1c40f",
+            "Arts & Littérature": "#9b59b6",
+            "Sciences & Nature": "#2ecc71",
+            "Sports & Loisirs": "#e67e22"
+        };
+
+        let allPlayers = {};
+        let state = { phase: 'idle', qIndex: null, buzzedPlayerId: null, points: {}, feedback: '', feedbackType: '' };
+
+        function render() {
+            const themeBadge = document.getElementById('themeBadge');
+            const questionBox = document.getElementById('questionBox');
+            const buzzBanner = document.getElementById('buzzBanner');
+            const feedbackEl = document.getElementById('feedback');
+            const winnerOverlay = document.getElementById('winnerOverlay');
+
+            if (state.phase === 'finished') {
+                winnerOverlay.style.display = 'flex';
+                const pts = state.points || {};
+                const sorted = Object.keys(allPlayers)
+                    .map(id => ({ name: allPlayers[id].name, p: pts[id] || 0 }))
+                    .sort((a, b) => b.p - a.p);
+                const bonuses = [10, 8, 5, 2, 1];
+                document.getElementById('finalSummary').innerHTML = sorted.map((item, i) => {
+                    const b = bonuses[i] || 0;
+                    return `${i + 1}. <strong>${item.name}</strong> — ${item.p} pts QPUC (+${b} pts au général)`;
+                }).join('<br>');
+            } else {
+                winnerOverlay.style.display = 'none';
+            }
+
+            if (state.qIndex !== null && QUESTIONS_QPUC[state.qIndex]) {
+                const item = QUESTIONS_QPUC[state.qIndex];
+                themeBadge.textContent = item.t;
+                themeBadge.style.background = THEME_COLORS[item.t] || '#f1c40f';
+                themeBadge.style.color = '#141414';
+                questionBox.textContent = item.q;
+            } else {
+                themeBadge.textContent = 'Prêt ?';
+                questionBox.textContent = 'En attente de la première question...';
+            }
+
+            if (state.buzzedPlayerId && allPlayers[state.buzzedPlayerId]) {
+                buzzBanner.style.display = 'block';
+                buzzBanner.textContent = `🔔 ${allPlayers[state.buzzedPlayerId].name} a la main !`;
+            } else {
+                buzzBanner.style.display = 'none';
+            }
+
+            feedbackEl.textContent = state.feedback || '';
+            feedbackEl.className = 'feedback ' + (state.feedbackType || '');
+
+            const pts = state.points || {};
+            document.getElementById('playersBar').innerHTML = Object.keys(allPlayers).map(id => {
+                const p = pts[id] || 0;
+                const isBuzzed = id === state.buzzedPlayerId;
+                return `<div class="p-chip ${isBuzzed ? 'buzzed' : ''}">${allPlayers[id].name} : ${p}/5</div>`;
+            }).join('');
+        }
+
+        db.ref('players').on('value', snap => { allPlayers = snap.val() || {}; render(); });
+        db.ref('qpuc').on('value', snap => {
+            if (snap.val()) {
+                state = Object.assign({ phase: 'idle', qIndex: null, buzzedPlayerId: null, points: {}, feedback: '', feedbackType: '' }, snap.val());
+                render();
+            }
+        });
+    </script>
+</body>
+</html>
