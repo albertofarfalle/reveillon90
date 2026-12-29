@@ -66,6 +66,16 @@
         </div>
     </div>
 
+    <div class="card" id="lyricsControls" style="display:none;">
+        <div style="color:#ffd700; font-weight:bold; text-align:center; margin-bottom:8px;" id="lyricsPageInfo">
+            📄 Paroles : Page 1 / 1
+        </div>
+        <div class="row">
+            <button class="btn-blue" onclick="changeLyricsPage(-1)">⬅️ Page préc.</button>
+            <button class="btn-gold" onclick="changeLyricsPage(1)">Page suiv. ➡️</button>
+        </div>
+    </div>
+
     <div class="card">
         <div style="color:#ff79c6; font-weight:bold;">Playlist Deezer (cliquer pour révéler) :</div>
         <div id="trackList" class="track-list">Chargement de la playlist...</div>
@@ -83,7 +93,7 @@
     <script>
         const DEEZER_PLAYLIST_ID = '16175447303';
         let players = {};
-        let state = { buzzedPlayerId: null, points: {} };
+        let state = { buzzedPlayerId: null, points: {}, lyricsPage: 0, lyricsTotalPages: 0 };
         let tracks = [];
 
         window.onDeezerLoaded = function(data) {
@@ -112,8 +122,17 @@
             if (!t) return;
             db.ref('fasila').update({
                 revealedTrack: t,
-                buzzedPlayerId: null
+                buzzedPlayerId: null,
+                lyricsPage: 0,
+                lyricsTotalPages: 0
             });
+        }
+
+        function changeLyricsPage(delta) {
+            const total = state.lyricsTotalPages || 0;
+            if (total <= 1) return;
+            const next = Math.max(0, Math.min((state.lyricsPage || 0) + delta, total - 1));
+            db.ref('fasila/lyricsPage').set(next);
         }
 
         db.ref('buzz').on('child_added', snap => {
@@ -126,7 +145,6 @@
             const pid = state.buzzedPlayerId;
             if (!pid) { alert('Personne n\'a encore buzzé !'); return; }
 
-            // Calcul exact sans double transaction
             const currentFasila = Number((state.points && state.points[pid]) || 0);
             const newFasila = Math.round((currentFasila + amount) * 10) / 10;
 
@@ -149,6 +167,8 @@
             db.ref('fasila').update({
                 buzzedPlayerId: null,
                 revealedTrack: null,
+                lyricsPage: 0,
+                lyricsTotalPages: 0,
                 feedback: msg,
                 feedbackType: msg ? 'bad' : ''
             });
@@ -159,6 +179,8 @@
             db.ref('fasila').set({
                 buzzedPlayerId: null,
                 revealedTrack: null,
+                lyricsPage: 0,
+                lyricsTotalPages: 0,
                 points: {},
                 feedback: '',
                 feedbackType: ''
@@ -168,7 +190,7 @@
         db.ref('players').on('value', snap => { players = snap.val() || {}; render(); });
         db.ref('fasila').on('value', snap => {
             if (snap.val()) {
-                state = Object.assign({ buzzedPlayerId: null, points: {} }, snap.val());
+                state = Object.assign({ buzzedPlayerId: null, points: {}, lyricsPage: 0, lyricsTotalPages: 0 }, snap.val());
                 render();
             }
         });
@@ -178,6 +200,16 @@
                 state.buzzedPlayerId && players[state.buzzedPlayerId]
                     ? `🎤 ${players[state.buzzedPlayerId].name} a buzzé !`
                     : "En attente d'un buzz...";
+
+            const total = state.lyricsTotalPages || 0;
+            const controls = document.getElementById('lyricsControls');
+            if (total > 0) {
+                controls.style.display = 'block';
+                document.getElementById('lyricsPageInfo').textContent =
+                    `📄 Paroles : Page ${(state.lyricsPage || 0) + 1} / ${total}`;
+            } else {
+                controls.style.display = 'none';
+            }
 
             const pts = state.points || {};
             document.getElementById('scoresList').innerHTML = Object.keys(players)
