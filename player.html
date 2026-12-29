@@ -4,13 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Joueur - Réveillon 90</title>
-    <!-- Librairies Firebase -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="config.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-
         body {
             background-color: #141414;
             color: #ffffff;
@@ -23,23 +21,20 @@
             padding: 20px;
             text-align: center;
         }
-
         .card {
             background: rgba(255, 255, 255, 0.08);
-            padding: 30px 24px;
+            padding: 28px 22px;
             border-radius: 16px;
             width: 100%;
             max-width: 400px;
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
         }
-
         h1 { font-size: 1.6rem; margin-bottom: 10px; }
-        p { color: #cccccc; margin-bottom: 20px; font-size: 0.95rem; }
-
-        input[type="text"] {
+        p { color: #cccccc; margin-bottom: 18px; font-size: 0.95rem; }
+        input[type="text"], input[type="number"] {
             width: 100%;
             padding: 14px;
-            font-size: 1.1rem;
+            font-size: 1.3rem;
             border-radius: 8px;
             border: 2px solid #444;
             background: #222;
@@ -47,13 +42,11 @@
             margin-bottom: 16px;
             text-align: center;
         }
-
-        input[type="text"]:focus { outline: none; border-color: #00d2ff; }
-
-        .btn-join {
+        input:focus { outline: none; border-color: #00d2ff; }
+        .btn-main {
             width: 100%;
             padding: 14px;
-            font-size: 1.1rem;
+            font-size: 1.15rem;
             font-weight: bold;
             background: #00d2ff;
             color: #141414;
@@ -61,24 +54,15 @@
             border-radius: 8px;
             cursor: pointer;
         }
-
-        .btn-join:active { transform: scale(0.98); }
-
-        /* Par défaut, l'écran d'inscription est visible dès le chargement */
-        #joinView {
-            display: block;
-        }
-
-        /* Écran de jeu / Buzzer */
-        #gameView {
+        #joinView { display: block; }
+        #gameView, #voteView, #priceView {
             display: none;
             flex-direction: column;
             align-items: center;
             width: 100%;
             max-width: 400px;
-            gap: 24px;
+            gap: 18px;
         }
-
         .player-badge {
             background: rgba(255, 255, 255, 0.12);
             padding: 10px 20px;
@@ -86,7 +70,6 @@
             font-size: 1.1rem;
             font-weight: bold;
         }
-
         .buzzer-btn {
             width: 220px;
             height: 220px;
@@ -99,30 +82,9 @@
             letter-spacing: 2px;
             cursor: pointer;
             box-shadow: 0 12px 0 #660000, 0 15px 30px rgba(0, 0, 0, 0.6);
-            transition: transform 0.08s, box-shadow 0.08s;
             -webkit-tap-highlight-color: transparent;
         }
-
-        .buzzer-btn:active {
-            transform: translateY(10px);
-            box-shadow: 0 2px 0 #660000, 0 5px 15px rgba(0, 0, 0, 0.6);
-        }
-
-        /* Écran de vote Maillon Faible */
-        #voteView {
-            display: none;
-            flex-direction: column;
-            gap: 12px;
-            width: 100%;
-            max-width: 400px;
-        }
-
-        .vote-title {
-            font-size: 1.3rem;
-            color: #ffdf5d;
-            margin-bottom: 6px;
-        }
-
+        .buzzer-btn:active { transform: translateY(10px); box-shadow: 0 2px 0 #660000; }
         .vote-btn {
             width: 100%;
             padding: 14px;
@@ -133,20 +95,18 @@
             border: 2px solid #00aaff;
             border-radius: 10px;
             cursor: pointer;
+            margin-bottom: 10px;
         }
-
-        .vote-btn:active { transform: scale(0.97); }
-        .vote-done {
+        .done-box {
             background: rgba(46, 204, 113, 0.2);
             border: 1px solid #2ecc71;
             color: #2ecc71;
             padding: 14px;
             border-radius: 10px;
             font-weight: bold;
+            width: 100%;
         }
-
         .status-msg { color: #aaaaaa; font-size: 0.95rem; min-height: 24px; }
-
         .btn-logout {
             background: transparent;
             color: #888;
@@ -160,15 +120,13 @@
 </head>
 <body>
 
-    <!-- Vue d'inscription -->
     <div id="joinView" class="card">
         <h1>Réveillon 90 🎉</h1>
         <p>Entre ton prénom ou ton pseudo pour rejoindre la partie :</p>
         <input type="text" id="pseudoInput" placeholder="Ex: Julie" maxlength="16" autocomplete="off">
-        <button class="btn-join" id="joinBtn">Rejoindre la partie</button>
+        <button class="btn-main" id="joinBtn">Rejoindre la partie</button>
     </div>
 
-    <!-- Vue joueur connecté (Buzzer) -->
     <div id="gameView">
         <div class="player-badge" id="playerNameDisplay">Joueur</div>
         <button class="buzzer-btn" id="buzzerBtn">BUZZ !</button>
@@ -176,71 +134,77 @@
         <button class="btn-logout" id="logoutBtn">Changer de pseudo</button>
     </div>
 
-    <!-- Vue de vote Maillon Faible -->
     <div id="voteView" class="card">
-        <div class="vote-title">🗳 Qui est le Maillon Faible ?</div>
-        <div id="voteList"></div>
+        <h1 style="font-size:1.3rem;color:#ffdf5d;">🗳 Qui est le Maillon Faible ?</h1>
+        <div id="voteList" style="width:100%;"></div>
+    </div>
+
+    <div id="priceView" class="card">
+        <h1 style="font-size:1.4rem;color:#ffd700;">💰 Le Juste Prix</h1>
+        <p id="priceTimerMsg" style="margin-bottom:8px;">Quel est le prix en Francs ?</p>
+        <div id="priceForm">
+            <input type="number" id="priceInput" inputmode="numeric" placeholder="Ex: 1290">
+            <button class="btn-main" style="background:#ffd700;" id="sendPriceBtn">Valider le prix</button>
+        </div>
+        <div id="priceDone" class="done-box" style="display:none;">✅ Prix envoyé ! Regarde l'écran...</div>
     </div>
 
     <script>
         const joinView = document.getElementById('joinView');
         const gameView = document.getElementById('gameView');
         const voteView = document.getElementById('voteView');
-        const voteList = document.getElementById('voteList');
-        const pseudoInput = document.getElementById('pseudoInput');
-        const joinBtn = document.getElementById('joinBtn');
-        const playerNameDisplay = document.getElementById('playerNameDisplay');
-        const buzzerBtn = document.getElementById('buzzerBtn');
-        const statusMsg = document.getElementById('statusMsg');
-        const logoutBtn = document.getElementById('logoutBtn');
+        const priceView = document.getElementById('priceView');
 
         let playerId = localStorage.getItem('reveillon90_playerId');
         let playerName = localStorage.getItem('reveillon90_playerName');
         let allPlayers = {};
         let maillonState = { phase: 'idle', eliminated: {}, votes: {} };
+        let justeState = { phase: 'idle', timeLeft: 10, guesses: {} };
 
         function updateScreen() {
             if (!playerId || !playerName) {
                 joinView.style.display = 'block';
                 gameView.style.display = 'none';
                 voteView.style.display = 'none';
+                priceView.style.display = 'none';
                 return;
             }
-
             joinView.style.display = 'none';
-            playerNameDisplay.textContent = playerName;
+            document.getElementById('playerNameDisplay').textContent = playerName;
 
-            if (maillonState.phase === 'voting') {
+            if (justeState.phase === 'guessing') {
                 gameView.style.display = 'none';
+                voteView.style.display = 'none';
+                priceView.style.display = 'flex';
+                document.getElementById('priceTimerMsg').textContent = `Il reste ${justeState.timeLeft || 0}s ! Prix en Francs :`;
+                const alreadySent = justeState.guesses && justeState.guesses[playerId] !== undefined;
+                document.getElementById('priceForm').style.display = alreadySent ? 'none' : 'block';
+                document.getElementById('priceDone').style.display = alreadySent ? 'block' : 'none';
+            } else if (maillonState.phase === 'voting') {
+                gameView.style.display = 'none';
+                priceView.style.display = 'none';
                 voteView.style.display = 'flex';
                 renderVoteOptions();
             } else {
                 voteView.style.display = 'none';
+                priceView.style.display = 'none';
                 gameView.style.display = 'flex';
             }
         }
 
         function renderVoteOptions() {
             const votes = maillonState.votes || {};
+            const voteList = document.getElementById('voteList');
             if (votes[playerId]) {
                 const targetName = (allPlayers[votes[playerId]] && allPlayers[votes[playerId]].name) || 'un joueur';
-                voteList.innerHTML = `<div class="vote-done">✅ Vote enregistré pour ${targetName} !<br>En attente des autres joueurs...</div>`;
+                voteList.innerHTML = `<div class="done-box">✅ Vote enregistré pour ${targetName} !</div>`;
                 return;
             }
-
             const elim = maillonState.eliminated || {};
             const targets = Object.keys(allPlayers).filter(id => id !== playerId && !elim[id]);
-
-            if (targets.length === 0) {
-                voteList.innerHTML = `<div class="status-msg">Aucun joueur à éliminer.</div>`;
-                return;
-            }
-
-            voteList.innerHTML = targets.map(id => `
-                <button class="vote-btn" style="margin-bottom:10px;" onclick="castVote('${id}')">
-                    ${(allPlayers[id] && allPlayers[id].name) || 'Joueur'}
-                </button>
-            `).join('');
+            voteList.innerHTML = targets.map(id =>
+                `<button class="vote-btn" onclick="castVote('${id}')">${(allPlayers[id] && allPlayers[id].name) || 'Joueur'}</button>`
+            ).join('');
         }
 
         window.castVote = function(targetId) {
@@ -248,73 +212,52 @@
             db.ref('maillon/votes/' + playerId).set(targetId);
         };
 
-        // Écoute des joueurs et de l'état du Maillon Faible (protégée)
+        document.getElementById('sendPriceBtn').addEventListener('click', () => {
+            const val = parseInt(document.getElementById('priceInput').value, 10);
+            if (isNaN(val) || !playerId || typeof db === 'undefined') return;
+            db.ref('justeprix/guesses/' + playerId).set(val);
+            document.getElementById('priceInput').value = '';
+        });
+
         if (typeof db !== 'undefined') {
-            db.ref('players').on('value', snap => {
-                allPlayers = snap.val() || {};
-                updateScreen();
-            });
-
+            db.ref('players').on('value', snap => { allPlayers = snap.val() || {}; updateScreen(); });
             db.ref('maillon').on('value', snap => {
-                if (snap.val()) {
-                    maillonState = Object.assign({ phase: 'idle', eliminated: {}, votes: {} }, snap.val());
-                    updateScreen();
-                }
+                if (snap.val()) { maillonState = Object.assign({ phase: 'idle', eliminated: {}, votes: {} }, snap.val()); updateScreen(); }
             });
-
+            db.ref('justeprix').on('value', snap => {
+                if (snap.val()) { justeState = Object.assign({ phase: 'idle', timeLeft: 10, guesses: {} }, snap.val()); updateScreen(); }
+            });
             if (playerId && playerName) {
-                try {
-                    db.ref('players/' + playerId).update({ name: playerName, online: true });
-                } catch (e) {}
+                try { db.ref('players/' + playerId).update({ name: playerName, online: true }); } catch (e) {}
             }
         }
-
         updateScreen();
 
-        joinBtn.addEventListener('click', () => {
-            const name = pseudoInput.value.trim();
+        document.getElementById('joinBtn').addEventListener('click', () => {
+            const name = document.getElementById('pseudoInput').value.trim();
             if (!name || typeof db === 'undefined') return;
-
             playerId = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
             playerName = name;
-
             localStorage.setItem('reveillon90_playerId', playerId);
             localStorage.setItem('reveillon90_playerName', playerName);
-
-            db.ref('players/' + playerId).set({
-                name: playerName,
-                score: 0,
-                online: true
-            }).then(updateScreen);
+            db.ref('players/' + playerId).set({ name: playerName, score: 0, online: true }).then(updateScreen);
         });
 
-        // Appui sur le Buzzer
-        buzzerBtn.addEventListener('click', () => {
+        document.getElementById('buzzerBtn').addEventListener('click', () => {
             if (!playerId || typeof db === 'undefined') return;
-            db.ref('buzz').push({
-                playerId: playerId,
-                name: playerName,
-                timestamp: Date.now()
-            });
-            statusMsg.textContent = 'Buzzer envoyé !';
-            setTimeout(() => {
-                statusMsg.textContent = 'En attente du présentateur...';
-            }, 1500);
+            db.ref('buzz').push({ playerId: playerId, name: playerName, timestamp: Date.now() });
+            document.getElementById('statusMsg').textContent = 'Buzzer envoyé !';
+            setTimeout(() => { document.getElementById('statusMsg').textContent = 'En attente du présentateur...'; }, 1500);
         });
 
-        // Changer de pseudo / Se déconnecter
-        logoutBtn.addEventListener('click', () => {
-            if (playerId && typeof db !== 'undefined') {
-                db.ref('players/' + playerId).remove();
-            }
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            if (playerId && typeof db !== 'undefined') db.ref('players/' + playerId).remove();
             localStorage.removeItem('reveillon90_playerId');
             localStorage.removeItem('reveillon90_playerName');
-            playerId = null;
-            playerName = null;
-            pseudoInput.value = '';
+            playerId = null; playerName = null;
+            document.getElementById('pseudoInput').value = '';
             updateScreen();
         });
     </script>
-
 </body>
 </html>
