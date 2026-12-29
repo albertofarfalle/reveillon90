@@ -23,12 +23,7 @@
             justify-content: space-between;
             padding: 20px 36px;
         }
-        .top-bar {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+        .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; }
         .btn-ui {
             background: rgba(255, 255, 255, 0.14);
             color: #fff;
@@ -76,12 +71,21 @@
         .buzz-banner {
             font-size: 2.2rem;
             font-weight: bold;
-            padding: 14px 40px;
-            border-radius: 14px;
+            padding: 12px 36px;
+            border-radius: 50px;
             background: linear-gradient(90deg, #ff9900, #ffd700);
             color: #141414;
             box-shadow: 0 0 30px rgba(255, 215, 0, 0.7);
             display: none;
+            align-items: center;
+            gap: 16px;
+        }
+        .buzz-banner img {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #fff;
         }
         .feedback { font-size: 1.8rem; font-weight: bold; min-height: 36px; }
         .good { color: #2ecc71; }
@@ -95,17 +99,22 @@
         }
         .p-chip {
             background: rgba(255, 255, 255, 0.12);
-            padding: 8px 20px;
+            padding: 6px 18px 6px 6px;
             border-radius: 30px;
             font-size: 1.1rem;
             border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
-        .p-chip.buzzed {
-            background: #ffd700;
-            color: #141414;
-            font-weight: bold;
-            border-color: #fff;
+        .p-chip img {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.5);
         }
+        .p-chip.buzzed { background: #ffd700; color: #141414; font-weight: bold; border-color: #fff; }
         .winner-overlay {
             display: none;
             position: fixed;
@@ -153,18 +162,18 @@
         const soundBtn = document.getElementById('soundBtn');
         function updateSoundIcon() { soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son'; }
         soundBtn.addEventListener('click', () => {
-            if (audio.paused) audio.play(); else audio.pause();
-            updateSoundIcon();
+            if (audio.paused) {
+                audio.play().then(updateSoundIcon).catch(() => { soundBtn.textContent = '⚠️ Son introuvable'; });
+            } else {
+                audio.pause();
+                updateSoundIcon();
+            }
         });
         audio.play().then(updateSoundIcon).catch(updateSoundIcon);
 
         const THEME_COLORS = {
-            "Géographie": "#3498db",
-            "Divertissement": "#e91e63",
-            "Histoire": "#f1c40f",
-            "Arts & Littérature": "#9b59b6",
-            "Sciences & Nature": "#2ecc71",
-            "Sports & Loisirs": "#e67e22"
+            "Géographie": "#3498db", "Divertissement": "#e91e63", "Histoire": "#f1c40f",
+            "Arts & Littérature": "#9b59b6", "Sciences & Nature": "#2ecc71", "Sports & Loisirs": "#e67e22"
         };
 
         let allPlayers = {};
@@ -204,8 +213,10 @@
             }
 
             if (state.buzzedPlayerId && allPlayers[state.buzzedPlayerId]) {
-                buzzBanner.style.display = 'block';
-                buzzBanner.textContent = `🔔 ${allPlayers[state.buzzedPlayerId].name} a la main !`;
+                const p = allPlayers[state.buzzedPlayerId];
+                const av = p.avatar ? `<img src="${p.avatar}" alt="">` : '';
+                buzzBanner.style.display = 'flex';
+                buzzBanner.innerHTML = `${av}<span>🔔 ${p.name} a la main !</span>`;
             } else {
                 buzzBanner.style.display = 'none';
             }
@@ -215,9 +226,11 @@
 
             const pts = state.points || {};
             document.getElementById('playersBar').innerHTML = Object.keys(allPlayers).map(id => {
-                const p = pts[id] || 0;
+                const p = allPlayers[id] || {};
+                const av = p.avatar ? `<img src="${p.avatar}" alt="">` : '';
+                const val = pts[id] || 0;
                 const isBuzzed = id === state.buzzedPlayerId;
-                return `<div class="p-chip ${isBuzzed ? 'buzzed' : ''}">${allPlayers[id].name} : ${p}/5</div>`;
+                return `<div class="p-chip ${isBuzzed ? 'buzzed' : ''}">${av}<span>${p.name} : ${val}/5</span></div>`;
             }).join('');
         }
 
