@@ -124,7 +124,7 @@
 </head>
 <body>
 
-    <audio id="fasilaAudio" src="audio/fasila.mp3" autoplay loop></audio>
+    <audio id="fasilaAudio" src="audio/fasila.mp3" loop preload="auto"></audio>
 
     <div class="top-bar">
         <a href="index.html" class="btn-ui">← Accueil</a>
@@ -151,16 +151,19 @@
     <script>
         const audio = document.getElementById('fasilaAudio');
         const soundBtn = document.getElementById('soundBtn');
-        function updateSoundIcon() { soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son'; }
+        function updateSoundIcon() {
+            soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son';
+        }
         soundBtn.addEventListener('click', () => {
             if (audio.paused) {
-                audio.play().then(updateSoundIcon).catch(() => { soundBtn.textContent = '⚠️ Son introuvable'; });
+                audio.play().then(updateSoundIcon).catch(() => {
+                    soundBtn.textContent = '⚠️ Erreur audio';
+                });
             } else {
                 audio.pause();
                 updateSoundIcon();
             }
         });
-        audio.play().then(updateSoundIcon).catch(updateSoundIcon);
 
         let allPlayers = {};
         let state = { buzzedPlayerId: null, points: {}, feedback: '', feedbackType: '', revealedTrack: null };
