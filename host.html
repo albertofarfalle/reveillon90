@@ -65,11 +65,25 @@
             cursor: pointer;
         }
         .btn-reset-all:active { background: #e74c3c; color: #fff; }
+        .btn-reset-players {
+            width: 100%;
+            max-width: 440px;
+            padding: 16px;
+            border-radius: 12px;
+            border: 2px solid #ff9900;
+            background: rgba(255, 153, 0, 0.15);
+            color: #ffbb55;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-reset-players:active { background: #e67e22; color: #fff; }
         #resetMsg {
             color: #2ecc71;
             font-weight: bold;
             min-height: 22px;
             font-size: 0.95rem;
+            text-align: center;
         }
     </style>
 </head>
@@ -92,17 +106,26 @@
     <button class="btn-reset-all" onclick="resetEverything()">
         ⚠️ Tout remettre à zéro (4 jeux + Scores)
     </button>
+
+    <button class="btn-reset-players" onclick="resetPlayers()">
+        🗑 Supprimer tous les joueurs inscrits
+    </button>
+
     <div id="resetMsg"></div>
 
     <script>
+        function showMsg(text) {
+            const msg = document.getElementById('resetMsg');
+            msg.textContent = text;
+            setTimeout(() => { msg.textContent = ""; }, 3000);
+        }
+
         function resetEverything() {
             const ok = confirm("Es-tu sûr de vouloir remettre à zéro les 4 jeux ET tous les scores des joueurs ?");
             if (!ok) return;
 
-            // Effacer les buzzers
             db.ref('buzz').remove();
 
-            // Réinitialiser les 4 jeux
             db.ref('maillon').set({
                 phase: 'idle',
                 timeLeft: 120,
@@ -137,7 +160,6 @@
                 feedbackType: ''
             });
 
-            // Remettre les scores de tous les joueurs à 0
             db.ref('players').once('value', snap => {
                 const players = snap.val() || {};
                 const updates = {};
@@ -147,9 +169,16 @@
                 if (Object.keys(updates).length > 0) {
                     db.ref().update(updates);
                 }
-                const msg = document.getElementById('resetMsg');
-                msg.textContent = "✅ Tous les jeux et scores sont remis à zéro !";
-                setTimeout(() => { msg.textContent = ""; }, 3000);
+                showMsg("✅ Tous les jeux et scores sont remis à zéro !");
+            });
+        }
+
+        function resetPlayers() {
+            const ok = confirm("Es-tu sûr de vouloir supprimer TOUS les joueurs inscrits (noms, photos et scores) ?");
+            if (!ok) return;
+
+            db.ref('players').remove().then(() => {
+                showMsg("🗑 Tous les joueurs inscrits ont été supprimés !");
             });
         }
     </script>
