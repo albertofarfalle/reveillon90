@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Le Juste Prix - Réveillon 90</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="config.js"></script>
+    <script src="articles_justeprix.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: radial-gradient(circle at center, #2b1055 0%, #140524 100%);
+            color: #ffffff;
+            font-family: Arial, Helvetica, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+        }
+        .top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-ui {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 10px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .logo-img {
+            max-height: 75px;
+            width: auto;
+            object-fit: contain;
+        }
+        .main-stage {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            min-height: 0;
+        }
+        .item-name {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ffdf5d;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+        }
+        .image-box {
+            width: min(65vw, 560px);
+            height: 36vh;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 18px;
+            border: 4px solid #ffdf5d;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.6);
+        }
+        .image-box img {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            display: block;
+        }
+        .hud-row {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+        }
+        .timer {
+            font-size: 3.2rem;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.65);
+            border: 3px solid #00d2ff;
+            border-radius: 14px;
+            padding: 6px 26px;
+            font-variant-numeric: tabular-nums;
+        }
+        .timer.urgent {
+            border-color: #ff3b3b;
+            color: #ff5555;
+        }
+        .price-display {
+            font-size: 3.4rem;
+            font-weight: bold;
+            background: #000000;
+            color: #ffd700;
+            border: 4px solid #ffd700;
+            border-radius: 14px;
+            padding: 6px 32px;
+            letter-spacing: 2px;
+            min-width: 240px;
+            text-align: center;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.5);
+        }
+        .guesses-grid {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 4px;
+        }
+        .guess-card {
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 12px;
+            padding: 10px 20px;
+            min-width: 150px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .guess-card.winner {
+            background: linear-gradient(135deg, #ffd700, #ffae00);
+            color: #141414;
+            border-color: #ffffff;
+            transform: scale(1.08);
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.9);
+        }
+        .guess-card.over {
+            opacity: 0.45;
+            border-color: #e74c3c;
+        }
+        .g-name { font-size: 1.05rem; font-weight: bold; }
+        .g-val { font-size: 1.4rem; font-weight: bold; margin-top: 4px; }
+        .players-bar {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .p-chip {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 1rem;
+        }
+        .p-chip.champ {
+            background: #ffd700;
+            color: #141414;
+            font-weight: bold;
+        }
+        .winner-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 5, 20, 0.9);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: 30;
+            text-align: center;
+            padding: 20px;
+        }
+        .winner-overlay h2 { font-size: 3rem; color: #ffd700; }
+        .winner-overlay p { font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+    <audio id="justeAudio" src="audio/juste.mp3" autoplay loop></audio>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn-ui">← Accueil</a>
+        <img src="images/prix.png" alt="Le Juste Prix" class="logo-img">
+        <button id="soundBtn" class="btn-ui">🔇 Son</button>
+    </div>
+
+    <div class="main-stage">
+        <div id="itemName" class="item-name">En attente du présentateur...</div>
+        <div id="imageBox" class="image-box" style="display:none;">
+            <img id="itemImg" src="" alt="Article">
+        </div>
+
+        <div class="hud-row">
+            <div id="timerDisplay" class="timer" style="display:none;">10s</div>
+            <div id="priceDisplay" class="price-display" style="display:none;">???? F</div>
+        </div>
+
+        <div id="guessesGrid" class="guesses-grid"></div>
+    </div>
+
+    <div id="playersBar" class="players-bar"></div>
+
+    <div id="winnerOverlay" class="winner-overlay">
+        <h2>🏆 Fin du Juste Prix ! 🏆</h2>
+        <p id="finalSummary"></p>
+        <a href="scores.html" class="btn-ui" style="background:#ffd700;color:#141414;font-size:1.2rem;">Voir le Tableau des scores</a>
+    </div>
+
+    <script>
+        const audio = document.getElementById('justeAudio');
+        const soundBtn = document.getElementById('soundBtn');
+        function updateSoundIcon() {
+            soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son';
+        }
+        soundBtn.addEventListener('click', () => {
+            if (audio.paused) audio.play(); else audio.pause();
+            updateSoundIcon();
+        });
+        audio.play().then(updateSoundIcon).catch(updateSoundIcon);
+
+        let allPlayers = {};
+        let state = {
+            phase: 'idle',
+            articleIndex: null,
+            timeLeft: 10,
+            guesses: {},
+            wins: {},
+            roundWinners: [],
+            revealedPrice: null
+        };
+        let spinInterval = null;
+        let lastRevealKey = null;
+
+        function startPriceSpin(targetPrice, key) {
+            if (lastRevealKey === key) return;
+            lastRevealKey = key;
+            const el = document.getElementById('priceDisplay');
+            el.style.display = 'block';
+            if (spinInterval) clearInterval(spinInterval);
+
+            const maxDigits = String(targetPrice).length;
+            let ticks = 0;
+            spinInterval = setInterval(() => {
+                ticks++;
+                if (ticks >= 22) {
+                    clearInterval(spinInterval);
+                    spinInterval = null;
+                    el.textContent = targetPrice + ' F';
+                } else {
+                    const fake = Math.floor(Math.random() * Math.pow(10, maxDigits));
+                    el.textContent = fake + ' F';
+                }
+            }, 65);
+        }
+
+        function render() {
+            const itemNameEl = document.getElementById('itemName');
+            const imageBox = document.getElementById('imageBox');
+            const itemImg = document.getElementById('itemImg');
+            const timerEl = document.getElementById('timerDisplay');
+            const priceEl = document.getElementById('priceDisplay');
+            const guessesGrid = document.getElementById('guessesGrid');
+            const winnerOverlay = document.getElementById('winnerOverlay');
+
+            if (state.phase === 'finished') {
+                winnerOverlay.style.display = 'flex';
+                const wins = state.wins || {};
+                const lines = Object.keys(allPlayers).map(id => {
+                    const w = wins[id] || 0;
+                    const bonus = w >= 3 ? '+10 pts' : (w === 2 ? '+5 pts' : (w === 1 ? '+2 pts' : '0 pt'));
+                    return `${allPlayers[id].name} : ${w} bonne(s) rép. (${bonus})`;
+                });
+                document.getElementById('finalSummary').innerHTML = lines.join('<br>');
+            } else {
+                winnerOverlay.style.display = 'none';
+            }
+
+            if (state.articleIndex !== null && ARTICLES_JUSTE[state.articleIndex]) {
+                const art = ARTICLES_JUSTE[state.articleIndex];
+                itemNameEl.textContent = art.name;
+                imageBox.style.display = 'flex';
+                if (itemImg.getAttribute('src') !== art.img) itemImg.src = art.img;
+            } else {
+                itemNameEl.textContent = 'En attente du prochain article...';
+                imageBox.style.display = 'none';
+            }
+
+            if (state.phase === 'guessing') {
+                timerEl.style.display = 'block';
+                timerEl.textContent = (state.timeLeft || 0) + 's';
+                timerEl.classList.toggle('urgent', (state.timeLeft || 0) <= 3);
+                priceEl.style.display = 'none';
+                lastRevealKey = null;
+            } else {
+                timerEl.style.display = 'none';
+            }
+
+            if (state.phase === 'reveal' && state.revealedPrice !== null) {
+                startPriceSpin(state.revealedPrice, state.articleIndex + '_' + state.revealedPrice);
+            } else if (state.phase !== 'reveal') {
+                if (spinInterval) { clearInterval(spinInterval); spinInterval = null; }
+                priceEl.style.display = 'none';
+            }
+
+            // Affichage des réponses des joueurs
+            const guesses = state.guesses || {};
+            const winners = state.roundWinners || [];
+            if (state.phase === 'reveal') {
+                guessesGrid.innerHTML = Object.keys(guesses).map(id => {
+                    const val = Number(guesses[id]);
+                    const isWin = winners.includes(id);
+                    const isOver = state.revealedPrice !== null && val > state.revealedPrice;
+                    return `
+                        <div class="guess-card ${isWin ? 'winner' : ''} ${isOver ? 'over' : ''}">
+                            <div class="g-name">${allPlayers[id]?.name || 'Joueur'}</div>
+                            <div class="g-val">${val} F</div>
+                        </div>
+                    `;
+                }).join('');
+            } else if (state.phase === 'guessing') {
+                guessesGrid.innerHTML = Object.keys(guesses).map(id => `
+                    <div class="guess-card">
+                        <div class="g-name">${allPlayers[id]?.name || 'Joueur'}</div>
+                        <div class="g-val">🔒 Validé</div>
+                    </div>
+                `).join('');
+            } else {
+                guessesGrid.innerHTML = '';
+            }
+
+            // Barre des bonnes réponses vers les 3 victoires
+            const wins = state.wins || {};
+            document.getElementById('playersBar').innerHTML = Object.keys(allPlayers).map(id => {
+                const w = wins[id] || 0;
+                return `<div class="p-chip ${w >= 3 ? 'champ' : ''}">${allPlayers[id].name} : ${w}/3</div>`;
+            }).join('');
+        }
+
+        db.ref('players').on('value', snap => {
+            allPlayers = snap.val() || {};
+            render();
+        });
+
+        db.ref('justeprix').on('value', snap => {
+            if (snap.val()) {
+                state = Object.assign({ phase: 'idle', articleIndex: null, timeLeft: 10, guesses: {}, wins: {}, roundWinners: [], revealedPrice: null }, snap.val());
+                render();
+            }
+        });
+    </script>
+</body>
+</html>
