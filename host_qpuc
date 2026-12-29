@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Présentateur - QPUC</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="config.js"></script>
+    <script src="questions_qpuc.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #081a38;
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .card { background: rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 14px; }
+        .row { display: flex; gap: 10px; }
+        button {
+            flex: 1;
+            padding: 14px 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .btn-blue { background: #38b6ff; color: #081a38; }
+        .btn-green { background: #2ecc71; color: #081a38; font-size: 1.1rem; padding: 18px; }
+        .btn-red { background: #e74c3c; color: #fff; font-size: 1.1rem; padding: 18px; }
+        .btn-yellow { background: #f1c40f; color: #081a38; }
+        .theme { color: #f1c40f; font-weight: bold; text-transform: uppercase; font-size: 0.9rem; margin-bottom: 6px; }
+        .q-text { font-size: 1.15rem; font-weight: bold; margin-bottom: 8px; line-height: 1.35; }
+        .r-text { font-size: 1.1rem; color: #2ecc71; font-weight: bold; }
+        .buzzed { text-align: center; font-size: 1.3rem; font-weight: bold; color: #ffd700; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div id="themeText" class="theme">Thématique</div>
+        <div id="qText" class="q-text">Clique sur "Question suivante"</div>
+        <div id="rText" class="r-text"></div>
+        <div class="row" style="margin-top:12px;">
+            <button class="btn-blue" onclick="nextQuestion()">🎲 Question suivante</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div id="buzzedDisplay" class="buzzed">En attente d'un buzz...</div>
+        <div class="row" style="margin-top:12px;">
+            <button class="btn-green" onclick="validateAnswer(true)">✅ Bonne (+1)</button>
+            <button class="btn-red" onclick="validateAnswer(false)">❌ Mauvaise (Débloquer)</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div id="scoresList" style="font-size:0.95rem; line-height:1.6;"></div>
+    </div>
+
+    <div class="card">
+        <button class="btn-yellow" style="width:100%;" onclick="resetGame()">↻ Remettre QPUC à zéro</button>
+    </div>
+
+    <script>
+        let players = {};
+        let state = { phase: 'idle', qIndex: null, buzzedPlayerId: null, points: {} };
+        let usedIndices = new Set();
+
+        // Écoute des buzzers envoyés par player.html
+        db.ref('buzz').on('child_added', snap => {
+            const data = snap.val();
+            if (!data || state.phase !== 'playing' || state.buzzedPlayerId) return;
+            db.ref('qpuc/buzzedPlayerId').set(data.playerId);
+        });
+
+        function nextQuestion() {
+            if (usedIndices.size >= QUESTIONS_QPUC.length) usedIndices.clear();
+            let idx;
+            do {
+                idx = Math.floor(Math.random() * QUESTIONS_QPUC.length);
+            } while (usedIndices.has(idx));
+            usedIndices.add(idx);
+
+            db.ref('buzz').remove();
+            db.ref('qpuc').update({
+                phase: 'playing',
+                qIndex: idx,
+                buzzedPlayerId: null,
+                feedback: '',
+                feedbackType: ''
+            });
+        }
+
+        function validateAnswer(isCorrect) {
+            const pid = state.buzzedPlayerId;
+            if (!pid) return;
+
+            if (isCorrect) {
+                const newPts = Object.assign({}, state.points);
+                newPts[pid] = (newPts[pid] || 0) + 1;
+
+                db.ref('qpuc').update({
+                    points: newPts,
+                    buzzedPlayerId: null,
+                    feedback: `BONNE RÉPONSE de ${players[pid]?.name || 'Joueur'} !`,
+                    feedbackType: 'good'
+                });
+
+                if (newPts[pid] >= 5) {
+                    finishGame(newPts);
+                } else {
+                    setTimeout(() => nextQuestion(), 1800);
+                }
+            } else {
+                db.ref('buzz').remove();
+                db.ref('qpuc').update({
+                    buzzedPlayerId: null,
+                    feedback: `MAUVAISE RÉPONSE de ${players[pid]?.name || 'Joueur'} — Buzzers réouverts !`,
+                    feedbackType: 'bad'
+                });
+            }
+        }
+
+        function finishGame(finalPts) {
+            const sortedIds = Object.keys(players).sort((a, b) => (finalPts[b] || 0) - (finalPts[a] || 0));
+            const bonuses = [10, 8, 5, 2, 1];
+            sortedIds.forEach((id, i) => {
+                const bonus = bonuses[i] || 0;
+                if (bonus > 0) {
+                    db.ref('players/' + id + '/score').transaction(s => (s || 0) + bonus);
+                }
+            });
+            db.ref('qpuc/phase').set('finished');
+        }
+
+        function resetGame() {
+            usedIndices.clear();
+            db.ref('buzz').remove();
+            db.ref('qpuc').set({
+                phase: 'idle',
+                qIndex: null,
+                buzzedPlayerId: null,
+                points: {},
+                feedback: '',
+                feedbackType: ''
+            });
+        }
+
+        db.ref('players').on('value', snap => { players = snap.val() || {}; render(); });
+        db.ref('qpuc').on('value', snap => {
+            if (snap.val()) {
+                state = Object.assign({ phase: 'idle', qIndex: null, buzzedPlayerId: null, points: {} }, snap.val());
+                render();
+            }
+        });
+
+        function render() {
+            if (state.qIndex !== null && QUESTIONS_QPUC[state.qIndex]) {
+                const item = QUESTIONS_QPUC[state.qIndex];
+                document.getElementById('themeText').textContent = item.t;
+                document.getElementById('qText').textContent = item.q;
+                document.getElementById('rText').textContent = 'Réponse : ' + item.r;
+            } else {
+                document.getElementById('themeText').textContent = 'Thématique';
+                document.getElementById('qText').textContent = 'Clique sur "Question suivante"';
+                document.getElementById('rText').textContent = '';
+            }
+            document.getElementById('buzzedDisplay').textContent =
+                state.buzzedPlayerId && players[state.buzzedPlayerId]
+                    ? `🔔 ${players[state.buzzedPlayerId].name} a buzzé !`
+                    : "En attente d'un buzz...";
+
+            const pts = state.points || {};
+            document.getElementById('scoresList').innerHTML = Object.keys(players)
+                .map(id => `• ${players[id].name} : <strong>${pts[id] || 0} / 5</strong>`)
+                .join('<br>');
+        }
+    </script>
+</body>
+</html>
