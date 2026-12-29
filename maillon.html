@@ -20,7 +20,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            padding: 24px 40px;
+            padding: 20px 40px;
         }
         .top-bar {
             width: 100%;
@@ -45,24 +45,30 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 20px;
+            gap: 16px;
             width: 100%;
         }
-        .logo-title {
-            font-size: 2.2rem;
-            letter-spacing: 3px;
+        .logo-img {
+            max-height: 110px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 0 18px rgba(0, 174, 255, 0.7));
+        }
+        .phase-badge {
+            font-size: 1.3rem;
+            font-weight: bold;
+            letter-spacing: 2px;
             text-transform: uppercase;
-            color: #7cd6ff;
-            text-shadow: 0 0 20px rgba(0, 174, 255, 0.7);
+            color: #ffdf5d;
         }
         .timer {
-            font-size: 6rem;
+            font-size: 5.5rem;
             font-weight: bold;
             font-variant-numeric: tabular-nums;
             background: rgba(0, 0, 0, 0.6);
             border: 4px solid #00aaff;
             border-radius: 20px;
-            padding: 10px 45px;
+            padding: 8px 42px;
             box-shadow: 0 0 35px rgba(0, 170, 255, 0.5);
         }
         .timer.urgent {
@@ -74,25 +80,55 @@
             background: rgba(0, 0, 0, 0.55);
             border: 2px solid rgba(255, 255, 255, 0.25);
             border-radius: 16px;
-            padding: 22px 50px;
+            padding: 18px 48px;
             min-width: 420px;
         }
         .active-label {
-            font-size: 1.1rem;
+            font-size: 1rem;
             color: #aad4f5;
             text-transform: uppercase;
             letter-spacing: 2px;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
         .active-name {
-            font-size: 3.4rem;
+            font-size: 3.2rem;
             font-weight: bold;
             color: #ffffff;
         }
+        /* Scoreboard de la Finale */
+        .final-scores {
+            display: none;
+            justify-content: center;
+            gap: 36px;
+            margin-top: 6px;
+        }
+        .final-card {
+            background: rgba(0, 0, 0, 0.65);
+            border: 3px solid #ffdf5d;
+            border-radius: 14px;
+            padding: 14px 32px;
+            min-width: 220px;
+        }
+        .final-card .f-name { font-size: 1.4rem; font-weight: bold; }
+        .final-card .f-pts { font-size: 3rem; font-weight: bold; color: #ffdf5d; }
+
+        /* Écran Vainqueur */
+        .winner-panel {
+            display: none;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.25), rgba(0, 0, 0, 0.85));
+            border: 3px solid #ffd700;
+            border-radius: 20px;
+            padding: 32px 60px;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+        }
+        .winner-title { font-size: 1.6rem; color: #ffd700; text-transform: uppercase; letter-spacing: 2px; }
+        .winner-name { font-size: 4rem; font-weight: bold; margin: 12px 0; }
+        .winner-sub { font-size: 1.3rem; color: #eeeeee; }
+
         .feedback-banner {
             font-size: 2rem;
             font-weight: bold;
-            min-height: 44px;
+            min-height: 40px;
             letter-spacing: 1px;
         }
         .good { color: #2ecc71; }
@@ -155,10 +191,6 @@
             opacity: 0.35;
             text-decoration: line-through;
         }
-        .host-link {
-            font-size: 0.85rem;
-            color: #7cd6ff;
-        }
     </style>
 </head>
 <body>
@@ -167,12 +199,12 @@
 
     <div class="top-bar">
         <a href="index.html" class="btn-ui">← Accueil</a>
-        <div class="host-link">Télécommande présentateur : <strong>host_maillon.html</strong></div>
         <button id="soundBtn" class="btn-ui">🔇 Son</button>
     </div>
 
     <div class="center-stage">
-        <div class="logo-title">Le Maillon Faible</div>
+        <img src="images/maillon.png" alt="Le Maillon Faible" class="logo-img">
+        <div id="phaseBadge" class="phase-badge"></div>
         <div id="timerDisplay" class="timer">02:00</div>
 
         <div id="playPanel" class="active-player-box">
@@ -180,11 +212,19 @@
             <div id="activePlayerName" class="active-name">En attente...</div>
         </div>
 
+        <div id="finalScores" class="final-scores"></div>
+
         <div id="feedbackBanner" class="feedback-banner"></div>
 
         <div id="votePanel" class="vote-panel">
-            <h2 id="voteTitle">Qui est le Maillon Faible ? Votez sur vos téléphones !</h2>
+            <h2>Qui est le Maillon Faible ? Votez sur vos téléphones !</h2>
             <div id="voteGrid" class="vote-grid"></div>
+        </div>
+
+        <div id="winnerPanel" class="winner-panel">
+            <div class="winner-title">🏆 Vainqueur du Maillon Faible 🏆</div>
+            <div id="winnerName" class="winner-name">-</div>
+            <div id="winnerSub" class="winner-sub">+5 pts pour le gagnant • +2 pts pour le finaliste</div>
         </div>
     </div>
 
@@ -209,7 +249,10 @@
             activePlayerId: null,
             eliminated: {},
             feedback: '',
-            votes: {}
+            votes: {},
+            finalScores: {},
+            winnerName: '',
+            runnerUpName: ''
         };
 
         function formatTime(sec) {
@@ -221,15 +264,24 @@
 
         function render() {
             const timerEl = document.getElementById('timerDisplay');
-            timerEl.textContent = formatTime(maillonState.timeLeft || 0);
-            timerEl.classList.toggle('urgent', (maillonState.timeLeft || 0) <= 15 && maillonState.phase === 'playing');
-
+            const phaseBadge = document.getElementById('phaseBadge');
             const playPanel = document.getElementById('playPanel');
             const votePanel = document.getElementById('votePanel');
+            const finalScoresEl = document.getElementById('finalScores');
+            const winnerPanel = document.getElementById('winnerPanel');
             const feedbackBanner = document.getElementById('feedbackBanner');
 
+            timerEl.textContent = formatTime(maillonState.timeLeft || 0);
+            timerEl.classList.toggle('urgent', (maillonState.timeLeft || 0) <= 15 && (maillonState.phase === 'playing' || maillonState.phase === 'final'));
+
+            playPanel.style.display = 'none';
+            votePanel.style.display = 'none';
+            finalScoresEl.style.display = 'none';
+            winnerPanel.style.display = 'none';
+            timerEl.style.display = 'block';
+            phaseBadge.textContent = '';
+
             if (maillonState.phase === 'voting') {
-                playPanel.style.display = 'none';
                 votePanel.style.display = 'block';
                 const votes = maillonState.votes || {};
                 const tally = {};
@@ -245,9 +297,28 @@
                         <div class="vote-count">${tally[id]} vote${tally[id] > 1 ? 's' : ''}</div>
                     </div>
                 `).join('');
+            } else if (maillonState.phase === 'final' || maillonState.phase === 'sudden_death') {
+                phaseBadge.textContent = maillonState.phase === 'sudden_death' ? '⚡ MORT SUBITE ⚡' : '🏆 GRANDE FINALE (1:00) 🏆';
+                if (maillonState.phase === 'sudden_death') timerEl.style.display = 'none';
+                playPanel.style.display = 'block';
+                document.getElementById('activePlayerName').textContent = allPlayers[maillonState.activePlayerId]?.name || '-';
+
+                finalScoresEl.style.display = 'flex';
+                const fs = maillonState.finalScores || {};
+                finalScoresEl.innerHTML = Object.keys(fs).map(id => `
+                    <div class="final-card">
+                        <div class="f-name">${allPlayers[id]?.name || 'Joueur'}</div>
+                        <div class="f-pts">${fs[id]}</div>
+                    </div>
+                `).join('');
+            } else if (maillonState.phase === 'finished') {
+                timerEl.style.display = 'none';
+                winnerPanel.style.display = 'block';
+                document.getElementById('winnerName').textContent = maillonState.winnerName || 'Vainqueur';
+                document.getElementById('winnerSub').textContent =
+                    `+5 pts pour ${maillonState.winnerName} • +2 pts pour ${maillonState.runnerUpName}`;
             } else {
                 playPanel.style.display = 'block';
-                votePanel.style.display = 'none';
                 const activeName = allPlayers[maillonState.activePlayerId]?.name || 'Prêt à démarrer';
                 document.getElementById('activePlayerName').textContent = activeName;
             }
@@ -259,7 +330,7 @@
             bar.innerHTML = Object.keys(allPlayers).map(id => {
                 const p = allPlayers[id];
                 const isElim = maillonState.eliminated && maillonState.eliminated[id];
-                const isActive = id === maillonState.activePlayerId && !isElim;
+                const isActive = id === maillonState.activePlayerId && !isElim && maillonState.phase !== 'finished';
                 return `<div class="p-chip ${isActive ? 'active' : ''} ${isElim ? 'eliminated' : ''}">${p.name} (${p.score || 0} pts)</div>`;
             }).join('');
         }
