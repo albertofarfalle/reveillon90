@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Présentateur - Juste Prix</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="config.js"></script>
+    <script src="articles_justeprix.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #1a0c2e;
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 14px;
+        }
+        .row { display: flex; gap: 10px; }
+        button {
+            flex: 1;
+            padding: 14px 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .btn-blue { background: #00d2ff; color: #141414; }
+        .btn-gold { background: #ffd700; color: #141414; }
+        .btn-green { background: #2ecc71; color: #141414; }
+        .btn-red { background: #e74c3c; color: #fff; }
+        .art-title { font-size: 1.3rem; font-weight: bold; color: #ffdf5d; text-align: center; }
+        .art-price { font-size: 1.6rem; font-weight: bold; color: #2ecc71; text-align: center; margin-top: 4px; }
+        .timer { font-size: 2rem; font-weight: bold; text-align: center; margin: 8px 0; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div id="artTitle" class="art-title">Clique sur "Article suivant"</div>
+        <div id="artPrice" class="art-price">-</div>
+        <div class="row" style="margin-top:12px;">
+            <button class="btn-blue" onclick="nextArticle()">🎲 Article suivant</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div id="timerDisplay" class="timer">10s</div>
+        <div class="row">
+            <button class="btn-green" onclick="startRound()">▶ Lancer 10s</button>
+            <button class="btn-gold" onclick="revealPrice()">💰 Révéler le prix</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="font-size:0.95rem; margin-bottom:8px;">Réponses reçues : <span id="guessCount">0</span></div>
+        <div id="winsList" style="font-size:0.95rem; line-height:1.5;"></div>
+    </div>
+
+    <div class="card">
+        <button class="btn-red" style="width:100%;" onclick="resetGame()">↻ Remettre le Juste Prix à zéro</button>
+    </div>
+
+    <script>
+        let players = {};
+        let state = { phase: 'idle', articleIndex: null, timeLeft: 10, guesses: {}, wins: {} };
+        let usedArticles = new Set();
+        let timerInterval = null;
+
+        function nextArticle() {
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            if (usedArticles.size >= ARTICLES_JUSTE.length) usedArticles.clear();
+            let idx;
+            do {
+                idx = Math.floor(Math.random() * ARTICLES_JUSTE.length);
+            } while (usedArticles.has(idx));
+            usedArticles.add(idx);
+
+            db.ref('justeprix').update({
+                phase: 'showing',
+                articleIndex: idx,
+                timeLeft: 10,
+                guesses: {},
+                roundWinners: [],
+                revealedPrice: null
+            });
+        }
+
+        function startRound() {
+            if (state.articleIndex === null) {
+                alert('Choisis d\'abord un article !');
+                return;
+            }
+            if (timerInterval) clearInterval(timerInterval);
+            let t = 10;
+            db.ref('justeprix').update({ phase: 'guessing', timeLeft: t, guesses: {}, roundWinners: [], revealedPrice: null });
+            timerInterval = setInterval(() => {
+                t--;
+                if (t <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    db.ref('justeprix').update({ timeLeft: 0 });
+                    revealPrice();
+                } else {
+                    db.ref('justeprix/timeLeft').set(t);
+                }
+            }, 1000);
+        }
+
+        function revealPrice() {
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            if (state.articleIndex === null) return;
+            const realPrice = ARTICLES_JUSTE[state.articleIndex].price;
+            const guesses = state.guesses || {};
+
+            // Trouver le prix le plus proche SANS dépasser
+            let bestPrice = -1;
+            Object.keys(guesses).forEach(id => {
+                const val = Number(guesses[id]);
+                if (!isNaN(val) && val <= realPrice && val > bestPrice) {
+                    bestPrice = val;
+                }
+            });
+
+            const roundWinners = [];
+            if (bestPrice >= 0) {
+                Object.keys(guesses).forEach(id => {
+                    if (Number(guesses[id]) === bestPrice) roundWinners.push(id);
+                });
+            }
+
+            const newWins = Object.assign({}, state.wins);
+            roundWinners.forEach(id => {
+                newWins[id] = (newWins[id] || 0) + 1;
+            });
+
+            db.ref('justeprix').update({
+                phase: 'reveal',
+                revealedPrice: realPrice,
+                roundWinners: roundWinners,
+                wins: newWins
+            });
+
+            // Vérifier si quelqu'un atteint 3 bonnes réponses -> fin du jeu automatique
+            const hasChampion = Object.values(newWins).some(w => w >= 3);
+            if (hasChampion) {
+                setTimeout(() => {
+                    Object.keys(players).forEach(id => {
+                        const w = newWins[id] || 0;
+                        const bonus = w >= 3 ? 10 : (w === 2 ? 5 : (w === 1 ? 2 : 0));
+                        if (bonus > 0) {
+                            db.ref('players/' + id + '/score').transaction(s => (s || 0) + bonus);
+                        }
+                    });
+                    db.ref('justeprix/phase').set('finished');
+                }, 3500);
+            }
+        }
+
+        function resetGame() {
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            usedArticles.clear();
+            db.ref('justeprix').set({
+                phase: 'idle',
+                articleIndex: null,
+                timeLeft: 10,
+                guesses: {},
+                wins: {},
+                roundWinners: [],
+                revealedPrice: null
+            });
+        }
+
+        db.ref('players').on('value', snap => { players = snap.val() || {}; render(); });
+        db.ref('justeprix').on('value', snap => {
+            if (snap.val()) {
+                state = Object.assign({ phase: 'idle', articleIndex: null, timeLeft: 10, guesses: {}, wins: {} }, snap.val());
+                render();
+            }
+        });
+
+        function render() {
+            if (state.articleIndex !== null && ARTICLES_JUSTE[state.articleIndex]) {
+                const art = ARTICLES_JUSTE[state.articleIndex];
+                document.getElementById('artTitle').textContent = art.name;
+                document.getElementById('artPrice').textContent = art.price + ' F';
+            } else {
+                document.getElementById('artTitle').textContent = 'Clique sur "Article suivant"';
+                document.getElementById('artPrice').textContent = '-';
+            }
+            document.getElementById('timerDisplay').textContent = (state.timeLeft || 0) + 's';
+            document.getElementById('guessCount').textContent = Object.keys(state.guesses || {}).length;
+
+            const wins = state.wins || {};
+            document.getElementById('winsList').innerHTML = Object.keys(players)
+                .map(id => `• ${players[id].name} : <strong>${wins[id] || 0} / 3</strong>`)
+                .join('<br>');
+        }
+    </script>
+</body>
+</html>
