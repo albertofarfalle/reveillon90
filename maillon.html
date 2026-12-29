@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Le Maillon Faible - Réveillon 90</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="config.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: radial-gradient(circle at center, #003b73 0%, #000b1a 100%);
+            color: #ffffff;
+            font-family: Arial, Helvetica, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 40px;
+        }
+        .top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-ui {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .btn-ui:hover { background: rgba(255, 255, 255, 0.25); }
+        .center-stage {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+        }
+        .logo-title {
+            font-size: 2.2rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #7cd6ff;
+            text-shadow: 0 0 20px rgba(0, 174, 255, 0.7);
+        }
+        .timer {
+            font-size: 6rem;
+            font-weight: bold;
+            font-variant-numeric: tabular-nums;
+            background: rgba(0, 0, 0, 0.6);
+            border: 4px solid #00aaff;
+            border-radius: 20px;
+            padding: 10px 45px;
+            box-shadow: 0 0 35px rgba(0, 170, 255, 0.5);
+        }
+        .timer.urgent {
+            border-color: #ff3b3b;
+            color: #ff5555;
+            box-shadow: 0 0 35px rgba(255, 59, 59, 0.8);
+        }
+        .active-player-box {
+            background: rgba(0, 0, 0, 0.55);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 16px;
+            padding: 22px 50px;
+            min-width: 420px;
+        }
+        .active-label {
+            font-size: 1.1rem;
+            color: #aad4f5;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+        .active-name {
+            font-size: 3.4rem;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        .feedback-banner {
+            font-size: 2rem;
+            font-weight: bold;
+            min-height: 44px;
+            letter-spacing: 1px;
+        }
+        .good { color: #2ecc71; }
+        .bad { color: #ff4d4d; }
+        .vote-panel {
+            display: none;
+            width: 100%;
+            max-width: 900px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #00aaff;
+            border-radius: 16px;
+            padding: 24px;
+        }
+        .vote-panel h2 {
+            font-size: 2rem;
+            margin-bottom: 16px;
+            color: #ffdf5d;
+        }
+        .vote-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 16px;
+        }
+        .vote-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 14px 24px;
+            min-width: 160px;
+            font-size: 1.3rem;
+        }
+        .vote-count {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #00d2ff;
+            margin-top: 6px;
+        }
+        .players-bar {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .p-chip {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-size: 1.05rem;
+            border: 2px solid transparent;
+        }
+        .p-chip.active {
+            background: #00aaff;
+            color: #001122;
+            font-weight: bold;
+            border-color: #ffffff;
+        }
+        .p-chip.eliminated {
+            opacity: 0.35;
+            text-decoration: line-through;
+        }
+        .host-link {
+            font-size: 0.85rem;
+            color: #7cd6ff;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="maillonAudio" src="audio/maillon.mp3" autoplay loop></audio>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn-ui">← Accueil</a>
+        <div class="host-link">Télécommande présentateur : <strong>host_maillon.html</strong></div>
+        <button id="soundBtn" class="btn-ui">🔇 Son</button>
+    </div>
+
+    <div class="center-stage">
+        <div class="logo-title">Le Maillon Faible</div>
+        <div id="timerDisplay" class="timer">02:00</div>
+
+        <div id="playPanel" class="active-player-box">
+            <div class="active-label">Joueur actif</div>
+            <div id="activePlayerName" class="active-name">En attente...</div>
+        </div>
+
+        <div id="feedbackBanner" class="feedback-banner"></div>
+
+        <div id="votePanel" class="vote-panel">
+            <h2 id="voteTitle">Qui est le Maillon Faible ? Votez sur vos téléphones !</h2>
+            <div id="voteGrid" class="vote-grid"></div>
+        </div>
+    </div>
+
+    <div id="playersBar" class="players-bar"></div>
+
+    <script>
+        const audio = document.getElementById('maillonAudio');
+        const soundBtn = document.getElementById('soundBtn');
+        function updateSoundIcon() {
+            soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son';
+        }
+        soundBtn.addEventListener('click', () => {
+            if (audio.paused) audio.play(); else audio.pause();
+            updateSoundIcon();
+        });
+        audio.play().then(updateSoundIcon).catch(updateSoundIcon);
+
+        let allPlayers = {};
+        let maillonState = {
+            phase: 'idle',
+            timeLeft: 120,
+            activePlayerId: null,
+            eliminated: {},
+            feedback: '',
+            votes: {}
+        };
+
+        function formatTime(sec) {
+            const s = Math.max(0, sec);
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+        }
+
+        function render() {
+            const timerEl = document.getElementById('timerDisplay');
+            timerEl.textContent = formatTime(maillonState.timeLeft || 0);
+            timerEl.classList.toggle('urgent', (maillonState.timeLeft || 0) <= 15 && maillonState.phase === 'playing');
+
+            const playPanel = document.getElementById('playPanel');
+            const votePanel = document.getElementById('votePanel');
+            const feedbackBanner = document.getElementById('feedbackBanner');
+
+            if (maillonState.phase === 'voting') {
+                playPanel.style.display = 'none';
+                votePanel.style.display = 'block';
+                const votes = maillonState.votes || {};
+                const tally = {};
+                Object.keys(allPlayers).forEach(id => {
+                    if (!(maillonState.eliminated && maillonState.eliminated[id])) tally[id] = 0;
+                });
+                Object.values(votes).forEach(targetId => {
+                    if (tally[targetId] !== undefined) tally[targetId]++;
+                });
+                document.getElementById('voteGrid').innerHTML = Object.keys(tally).map(id => `
+                    <div class="vote-card">
+                        <div>${allPlayers[id]?.name || 'Joueur'}</div>
+                        <div class="vote-count">${tally[id]} vote${tally[id] > 1 ? 's' : ''}</div>
+                    </div>
+                `).join('');
+            } else {
+                playPanel.style.display = 'block';
+                votePanel.style.display = 'none';
+                const activeName = allPlayers[maillonState.activePlayerId]?.name || 'Prêt à démarrer';
+                document.getElementById('activePlayerName').textContent = activeName;
+            }
+
+            feedbackBanner.textContent = maillonState.feedback || '';
+            feedbackBanner.className = 'feedback-banner ' + (maillonState.feedbackType || '');
+
+            const bar = document.getElementById('playersBar');
+            bar.innerHTML = Object.keys(allPlayers).map(id => {
+                const p = allPlayers[id];
+                const isElim = maillonState.eliminated && maillonState.eliminated[id];
+                const isActive = id === maillonState.activePlayerId && !isElim;
+                return `<div class="p-chip ${isActive ? 'active' : ''} ${isElim ? 'eliminated' : ''}">${p.name} (${p.score || 0} pts)</div>`;
+            }).join('');
+        }
+
+        db.ref('players').on('value', snap => {
+            allPlayers = snap.val() || {};
+            render();
+        });
+
+        db.ref('maillon').on('value', snap => {
+            if (snap.val()) {
+                maillonState = Object.assign(maillonState, snap.val());
+                render();
+            }
+        });
+    </script>
+</body>
+</html>
