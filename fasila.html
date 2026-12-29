@@ -22,12 +22,7 @@
             justify-content: space-between;
             padding: 20px 36px;
         }
-        .top-bar {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+        .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; }
         .btn-ui {
             background: rgba(255, 255, 255, 0.14);
             color: #fff;
@@ -84,12 +79,21 @@
         .buzz-banner {
             font-size: 2.4rem;
             font-weight: bold;
-            padding: 16px 42px;
-            border-radius: 16px;
+            padding: 14px 40px;
+            border-radius: 50px;
             background: linear-gradient(90deg, #ff9900, #ffd700);
             color: #141414;
             box-shadow: 0 0 35px rgba(255, 215, 0, 0.8);
             display: none;
+            align-items: center;
+            gap: 18px;
+        }
+        .buzz-banner img {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #fff;
         }
         .winner-banner {
             font-size: 1.5rem;
@@ -113,10 +117,20 @@
         }
         .p-chip {
             background: rgba(255, 255, 255, 0.14);
-            padding: 10px 20px;
+            padding: 6px 18px 6px 6px;
             border-radius: 30px;
             font-size: 1.15rem;
             border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .p-chip img {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.5);
         }
         .p-chip.buzzed { background: #ffd700; color: #141414; font-weight: bold; border-color: #fff; }
         .p-chip.leader { border-color: #ffd700; }
@@ -151,14 +165,10 @@
     <script>
         const audio = document.getElementById('fasilaAudio');
         const soundBtn = document.getElementById('soundBtn');
-        function updateSoundIcon() {
-            soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son';
-        }
+        function updateSoundIcon() { soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son'; }
         soundBtn.addEventListener('click', () => {
             if (audio.paused) {
-                audio.play().then(updateSoundIcon).catch(() => {
-                    soundBtn.textContent = '⚠️ Erreur audio';
-                });
+                audio.play().then(updateSoundIcon).catch(() => { soundBtn.textContent = '⚠️ Erreur audio'; });
             } else {
                 audio.pause();
                 updateSoundIcon();
@@ -183,10 +193,12 @@
                 document.getElementById('revealArtist').textContent = state.revealedTrack.artist;
                 document.getElementById('revealCover').src = state.revealedTrack.cover || '';
             } else if (state.buzzedPlayerId && allPlayers[state.buzzedPlayerId]) {
+                const p = allPlayers[state.buzzedPlayerId];
+                const av = p.avatar ? `<img src="${p.avatar}" alt="">` : '';
                 revealCard.style.display = 'none';
                 statusBox.style.display = 'none';
-                buzzBanner.style.display = 'block';
-                buzzBanner.textContent = `🎤 ${allPlayers[state.buzzedPlayerId].name} a la main !`;
+                buzzBanner.style.display = 'flex';
+                buzzBanner.innerHTML = `${av}<span>🎤 ${p.name} a la main !</span>`;
             } else {
                 revealCard.style.display = 'none';
                 buzzBanner.style.display = 'none';
@@ -207,10 +219,12 @@
             }
 
             document.getElementById('playersBar').innerHTML = Object.keys(allPlayers).map(id => {
-                const p = pts[id] || 0;
+                const p = allPlayers[id] || {};
+                const av = p.avatar ? `<img src="${p.avatar}" alt="">` : '';
+                const val = pts[id] || 0;
                 const isBuzzed = id === state.buzzedPlayerId;
-                const isLeader = p >= 5;
-                return `<div class="p-chip ${isBuzzed ? 'buzzed' : ''} ${isLeader ? 'leader' : ''}">${allPlayers[id].name} : ${p} pt${p > 1 ? 's' : ''}</div>`;
+                const isLeader = val >= 5;
+                return `<div class="p-chip ${isBuzzed ? 'buzzed' : ''} ${isLeader ? 'leader' : ''}">${av}<span>${p.name} : ${val} pt${val > 1 ? 's' : ''}</span></div>`;
             }).join('');
         }
 
