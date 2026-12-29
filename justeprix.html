@@ -40,11 +40,7 @@
             cursor: pointer;
             font-size: 1rem;
         }
-        .logo-img {
-            max-height: 75px;
-            width: auto;
-            object-fit: contain;
-        }
+        .logo-img { max-height: 75px; width: auto; object-fit: contain; }
         .main-stage {
             flex: 1;
             width: 100%;
@@ -63,7 +59,7 @@
         }
         .image-box {
             width: min(65vw, 560px);
-            height: 36vh;
+            height: 34vh;
             background: rgba(255, 255, 255, 0.95);
             border-radius: 18px;
             border: 4px solid #ffdf5d;
@@ -81,11 +77,7 @@
             object-fit: contain;
             display: block;
         }
-        .hud-row {
-            display: flex;
-            align-items: center;
-            gap: 28px;
-        }
+        .hud-row { display: flex; align-items: center; gap: 28px; }
         .timer {
             font-size: 3.2rem;
             font-weight: bold;
@@ -95,10 +87,7 @@
             padding: 6px 26px;
             font-variant-numeric: tabular-nums;
         }
-        .timer.urgent {
-            border-color: #ff3b3b;
-            color: #ff5555;
-        }
+        .timer.urgent { border-color: #ff3b3b; color: #ff5555; }
         .price-display {
             font-size: 3.4rem;
             font-weight: bold;
@@ -125,9 +114,12 @@
             background: rgba(255, 255, 255, 0.12);
             border: 2px solid rgba(255, 255, 255, 0.25);
             border-radius: 12px;
-            padding: 10px 20px;
+            padding: 10px 18px;
             min-width: 150px;
-            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
             transition: transform 0.2s;
         }
         .guess-card.winner {
@@ -137,12 +129,16 @@
             transform: scale(1.08);
             box-shadow: 0 0 25px rgba(255, 215, 0, 0.9);
         }
-        .guess-card.over {
-            opacity: 0.45;
-            border-color: #e74c3c;
+        .guess-card.over { opacity: 0.45; border-color: #e74c3c; }
+        .g-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
         }
-        .g-name { font-size: 1.05rem; font-weight: bold; }
-        .g-val { font-size: 1.4rem; font-weight: bold; margin-top: 4px; }
+        .g-name { font-size: 1rem; font-weight: bold; }
+        .g-val { font-size: 1.35rem; font-weight: bold; }
         .players-bar {
             width: 100%;
             display: flex;
@@ -152,15 +148,21 @@
         }
         .p-chip {
             background: rgba(255, 255, 255, 0.1);
-            padding: 6px 16px;
+            padding: 4px 16px 4px 6px;
             border-radius: 30px;
             font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
-        .p-chip.champ {
-            background: #ffd700;
-            color: #141414;
-            font-weight: bold;
+        .p-chip img {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.5);
         }
+        .p-chip.champ { background: #ffd700; color: #141414; font-weight: bold; }
         .winner-overlay {
             display: none;
             position: fixed;
@@ -213,24 +215,16 @@
     <script>
         const audio = document.getElementById('justeAudio');
         const soundBtn = document.getElementById('soundBtn');
-        function updateSoundIcon() {
-            soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son';
-        }
+        function updateSoundIcon() { soundBtn.textContent = audio.paused ? '🔇 Son' : '🔊 Son'; }
         soundBtn.addEventListener('click', () => {
-            if (audio.paused) audio.play(); else audio.pause();
-            updateSoundIcon();
+            if (audio.paused) audio.play().then(updateSoundIcon).catch(() => {}); else { audio.pause(); updateSoundIcon(); }
         });
         audio.play().then(updateSoundIcon).catch(updateSoundIcon);
 
         let allPlayers = {};
         let state = {
-            phase: 'idle',
-            articleIndex: null,
-            timeLeft: 10,
-            guesses: {},
-            wins: {},
-            roundWinners: [],
-            revealedPrice: null
+            phase: 'idle', articleIndex: null, timeLeft: 10,
+            guesses: {}, wins: {}, roundWinners: [], revealedPrice: null
         };
         let spinInterval = null;
         let lastRevealKey = null;
@@ -306,45 +300,49 @@
                 priceEl.style.display = 'none';
             }
 
-            // Affichage des réponses des joueurs
             const guesses = state.guesses || {};
             const winners = state.roundWinners || [];
             if (state.phase === 'reveal') {
                 guessesGrid.innerHTML = Object.keys(guesses).map(id => {
+                    const p = allPlayers[id] || {};
+                    const av = p.avatar ? `<img src="${p.avatar}" class="g-avatar" alt="">` : '';
                     const val = Number(guesses[id]);
                     const isWin = winners.includes(id);
                     const isOver = state.revealedPrice !== null && val > state.revealedPrice;
                     return `
                         <div class="guess-card ${isWin ? 'winner' : ''} ${isOver ? 'over' : ''}">
-                            <div class="g-name">${allPlayers[id]?.name || 'Joueur'}</div>
+                            ${av}
+                            <div class="g-name">${p.name || 'Joueur'}</div>
                             <div class="g-val">${val} F</div>
                         </div>
                     `;
                 }).join('');
             } else if (state.phase === 'guessing') {
-                guessesGrid.innerHTML = Object.keys(guesses).map(id => `
-                    <div class="guess-card">
-                        <div class="g-name">${allPlayers[id]?.name || 'Joueur'}</div>
-                        <div class="g-val">🔒 Validé</div>
-                    </div>
-                `).join('');
+                guessesGrid.innerHTML = Object.keys(guesses).map(id => {
+                    const p = allPlayers[id] || {};
+                    const av = p.avatar ? `<img src="${p.avatar}" class="g-avatar" alt="">` : '';
+                    return `
+                        <div class="guess-card">
+                            ${av}
+                            <div class="g-name">${p.name || 'Joueur'}</div>
+                            <div class="g-val">🔒 Validé</div>
+                        </div>
+                    `;
+                }).join('');
             } else {
                 guessesGrid.innerHTML = '';
             }
 
-            // Barre des bonnes réponses vers les 3 victoires
             const wins = state.wins || {};
             document.getElementById('playersBar').innerHTML = Object.keys(allPlayers).map(id => {
+                const p = allPlayers[id] || {};
                 const w = wins[id] || 0;
-                return `<div class="p-chip ${w >= 3 ? 'champ' : ''}">${allPlayers[id].name} : ${w}/3</div>`;
+                const av = p.avatar ? `<img src="${p.avatar}" alt="">` : '';
+                return `<div class="p-chip ${w >= 3 ? 'champ' : ''}">${av}<span>${p.name} : ${w}/3</span></div>`;
             }).join('');
         }
 
-        db.ref('players').on('value', snap => {
-            allPlayers = snap.val() || {};
-            render();
-        });
-
+        db.ref('players').on('value', snap => { allPlayers = snap.val() || {}; render(); });
         db.ref('justeprix').on('value', snap => {
             if (snap.val()) {
                 state = Object.assign({ phase: 'idle', articleIndex: null, timeLeft: 10, guesses: {}, wins: {}, roundWinners: [], revealedPrice: null }, snap.val());
