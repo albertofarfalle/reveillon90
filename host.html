@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Menu Présentateur - Réveillon 90</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="config.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #141414;
+            color: #ffffff;
+            font-family: Arial, Helvetica, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 16px;
+            gap: 16px;
+        }
+        h1 { font-size: 1.7rem; color: #ffdf5d; text-align: center; margin-bottom: 4px; }
+        p { color: #aaaaaa; font-size: 0.95rem; text-align: center; margin-bottom: 8px; }
+        .menu-grid {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .nav-btn {
+            display: block;
+            width: 100%;
+            padding: 18px 20px;
+            border-radius: 14px;
+            text-decoration: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            color: #141414;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+        }
+        .btn-maillon { background: linear-gradient(90deg, #00aaff, #0077cc); color: #fff; }
+        .btn-prix { background: linear-gradient(90deg, #ffd700, #ffae00); }
+        .btn-qpuc { background: linear-gradient(90deg, #38b6ff, #0a58ca); color: #fff; }
+        .btn-fasila { background: linear-gradient(90deg, #ff79c6, #9b59b6); color: #fff; }
+        .btn-scores { background: #2ecc71; color: #141414; }
+        .divider {
+            width: 100%;
+            max-width: 440px;
+            border-top: 1px solid #333;
+            margin: 8px 0;
+        }
+        .btn-reset-all {
+            width: 100%;
+            max-width: 440px;
+            padding: 16px;
+            border-radius: 12px;
+            border: 2px solid #ff4d4d;
+            background: rgba(231, 76, 60, 0.2);
+            color: #ff6b6b;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-reset-all:active { background: #e74c3c; color: #fff; }
+        #resetMsg {
+            color: #2ecc71;
+            font-weight: bold;
+            min-height: 22px;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div>
+        <h1>🎙 Télécommande Présentateur</h1>
+        <p>Choisis un jeu à contrôler :</p>
+    </div>
+
+    <div class="menu-grid">
+        <a href="host_maillon.html" class="nav-btn btn-maillon">🔵 Le Maillon Faible</a>
+        <a href="host_justeprix.html" class="nav-btn btn-prix">💰 Le Juste Prix</a>
+        <a href="host_qpuc.html" class="nav-btn btn-qpuc">🔔 Questions pour un Champion</a>
+        <a href="host_fasila.html" class="nav-btn btn-fasila">🎵 Fa Si La Chanter</a>
+        <div class="divider"></div>
+        <a href="scores.html" class="nav-btn btn-scores">🏆 Tableau des scores</a>
+    </div>
+
+    <button class="btn-reset-all" onclick="resetEverything()">
+        ⚠️ Tout remettre à zéro (4 jeux + Scores)
+    </button>
+    <div id="resetMsg"></div>
+
+    <script>
+        function resetEverything() {
+            const ok = confirm("Es-tu sûr de vouloir remettre à zéro les 4 jeux ET tous les scores des joueurs ?");
+            if (!ok) return;
+
+            // Effacer les buzzers
+            db.ref('buzz').remove();
+
+            // Réinitialiser les 4 jeux
+            db.ref('maillon').set({
+                phase: 'idle',
+                timeLeft: 120,
+                activePlayerId: null,
+                eliminated: {},
+                votes: {},
+                finalScores: {},
+                feedback: ''
+            });
+            db.ref('justeprix').set({
+                phase: 'idle',
+                articleIndex: null,
+                timeLeft: 10,
+                guesses: {},
+                wins: {},
+                roundWinners: [],
+                revealedPrice: null
+            });
+            db.ref('qpuc').set({
+                phase: 'idle',
+                qIndex: null,
+                buzzedPlayerId: null,
+                points: {},
+                feedback: '',
+                feedbackType: ''
+            });
+            db.ref('fasila').set({
+                buzzedPlayerId: null,
+                revealedTrack: null,
+                points: {},
+                feedback: '',
+                feedbackType: ''
+            });
+
+            // Remettre les scores de tous les joueurs à 0
+            db.ref('players').once('value', snap => {
+                const players = snap.val() || {};
+                const updates = {};
+                Object.keys(players).forEach(id => {
+                    updates['players/' + id + '/score'] = 0;
+                });
+                if (Object.keys(updates).length > 0) {
+                    db.ref().update(updates);
+                }
+                const msg = document.getElementById('resetMsg');
+                msg.textContent = "✅ Tous les jeux et scores sont remis à zéro !";
+                setTimeout(() => { msg.textContent = ""; }, 3000);
+            });
+        }
+    </script>
+</body>
+</html>
