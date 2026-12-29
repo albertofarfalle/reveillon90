@@ -41,10 +41,12 @@
         .btn-red { background: #e74c3c; color: #fff; font-size: 1.1rem; padding: 18px; }
         .btn-gray { background: #555; color: #fff; }
         .btn-yellow { background: #f1c40f; color: #001122; }
+        .btn-gold { background: linear-gradient(90deg, #f1c40f, #ff9900); color: #001122; font-size: 1.1rem; }
         .timer { font-size: 2.2rem; font-weight: bold; text-align: center; }
         .q-text { font-size: 1.15rem; font-weight: bold; margin-bottom: 8px; line-height: 1.35; }
         .r-text { font-size: 1.05rem; color: #2ecc71; font-weight: bold; }
         .active-name { font-size: 1.4rem; font-weight: bold; color: #00d2ff; text-align: center; }
+        .phase-info { text-align: center; color: #ffdf5d; font-weight: bold; margin-bottom: 6px; }
         .elim-btn {
             display: block;
             width: 100%;
@@ -58,17 +60,22 @@
 <body>
 
     <div class="card">
+        <div id="phaseInfo" class="phase-info">Manche classique</div>
         <div id="timerDisplay" class="timer">02:00</div>
         <div class="row" style="margin-top:10px;">
             <button class="btn-blue" onclick="startTimer()">▶ Démarrer</button>
             <button class="btn-gray" onclick="pauseTimer()">⏸ Pause</button>
             <button class="btn-yellow" onclick="resetRound()">↻ 2:00</button>
         </div>
+        <div class="row" style="margin-top:10px;">
+            <button class="btn-gold" onclick="startFinal()">🏆 Lancer la Finale (1:00)</button>
+        </div>
     </div>
 
     <div class="card">
         <div style="text-align:center; font-size:0.85rem; color:#aaa;">Joueur actif</div>
         <div id="activePlayerDisplay" class="active-name">-</div>
+        <div id="finalScoreDisplay" style="text-align:center; margin-top:6px; color:#ffdf5d; font-weight:bold;"></div>
     </div>
 
     <div class="card">
@@ -99,7 +106,9 @@
             timeLeft: 120,
             activePlayerId: null,
             eliminated: {},
-            votes: {}
+            votes: {},
+            finalScores: {},
+            suddenDeathTurn: 0
         };
         let timerInterval = null;
         let usedIndices = new Set();
@@ -133,37 +142,118 @@
             db.ref('maillon/activePlayerId').set(nextId);
         }
 
-        function answer(isCorrect) {
-            const pid = state.activePlayerId;
-            if (isCorrect && pid) {
-                db.ref('players/' + pid + '/score').transaction(s => (s || 0) + 1);
-                db.ref('maillon').update({
-                    feedback: 'BONNE RÉPONSE ! (+1)',
-                    feedbackType: 'good'
-                });
+        function finishGame(winnerId, runnerUpId) {
+            pauseTimer();
+            db.ref('players/' + winnerId + '/score').transaction(s => (s || 0) + 5);
+            db.ref('players/' + runnerUpId + '/score').transaction(s => (s || 0) + 2);
+            db.ref('maillon').update({
+                phase: 'finished',
+                timeLeft: 0,
+                winnerName: players[winnerId]?.name || 'Gagnant',
+                runnerUpName: players[runnerUpId]?.name || 'Finaliste',
+                feedback: ''
+            });
+        }
+
+        function checkFinalEndAfterTime() {
+            const alive = getAliveIds();
+            if (alive.length !== 2) return;
+            const id1 = alive[0], id2 = alive[1];
+            const s1 = (state.finalScores && state.finalScores[id1]) || 0;
+            const s2 = (state.finalScores && state.finalScores[id2]) || 0;
+            if (s1 > s2) {
+                finishGame(id1, id2);
+            } else if (s2 > s1) {
+                finishGame(id2, id1);
             } else {
+                // Égalité -> mort subite automatique
                 db.ref('maillon').update({
-                    feedback: 'MAUVAISE RÉPONSE',
+                    phase: 'sudden_death',
+                    timeLeft: 0,
+                    suddenDeathTurn: 0,
+                    feedback: 'ÉGALITÉ ! MORT SUBITE !',
                     feedbackType: 'bad'
                 });
             }
-            nextPlayer();
-            nextQuestion();
-            setTimeout(() => db.ref('maillon').update({ feedback: '' }), 1500);
         }
 
-        function startTimer() {
+        function startFinal() {
+            const alive = getAliveIds();
+            if (alive.length !== 2) {
+                alert('La finale se joue avec exactement 2 joueurs restants (actuellement : ' + alive.length + ').');
+                return;
+            }
+            pauseTimer();
+            const initFinal = {};
+            initFinal[alive[0]] = 0;
+            initFinal[alive[1]] = 0;
+            db.ref('maillon').update({
+                phase: 'final',
+                timeLeft: 60,
+                activePlayerId: alive[0],
+                finalScores: initFinal,
+                votes: {},
+                suddenDeathTurn: 0,
+                feedback: ''
+            });
+            nextQuestion();
+            startTimer(true);
+        }
+
+        function answer(isCorrect) {
+            const pid = state.activePlayerId;
+            if (!pid || state.phase === 'finished') return;
+
+            if (isCorrect) {
+                db.ref('players/' + pid + '/score').transaction(s => (s || 0) + 1);
+                db.ref('maillon').update({ feedback: 'BONNE RÉPONSE ! (+1)', feedbackType: 'good' });
+            } else {
+                db.ref('maillon').update({ feedback: 'MAUVAISE RÉPONSE', feedbackType: 'bad' });
+            }
+
+            if (state.phase === 'final' || state.phase === 'sudden_death') {
+                const newFinal = Object.assign({}, state.finalScores);
+                if (isCorrect) newFinal[pid] = (newFinal[pid] || 0) + 1;
+                db.ref('maillon/finalScores').set(newFinal);
+
+                if (state.phase === 'sudden_death') {
+                    const turn = (state.suddenDeathTurn || 0) + 1;
+                    db.ref('maillon/suddenDeathTurn').set(turn);
+                    if (turn % 2 === 0) {
+                        const alive = getAliveIds();
+                        const s1 = newFinal[alive[0]] || 0;
+                        const s2 = newFinal[alive[1]] || 0;
+                        if (s1 > s2) { finishGame(alive[0], alive[1]); return; }
+                        if (s2 > s1) { finishGame(alive[1], alive[0]); return; }
+                    }
+                }
+            }
+
+            nextPlayer();
+            nextQuestion();
+            setTimeout(() => {
+                if (state.phase !== 'finished') db.ref('maillon').update({ feedback: '' });
+            }, 1200);
+        }
+
+        function startTimer(isFinal = false) {
             if (timerInterval) return;
             const alive = getAliveIds();
             if (!state.activePlayerId && alive.length > 0) {
                 db.ref('maillon/activePlayerId').set(alive[0]);
             }
-            db.ref('maillon/phase').set('playing');
+            if (!isFinal && state.phase !== 'final') {
+                db.ref('maillon/phase').set('playing');
+            }
             timerInterval = setInterval(() => {
                 if (state.timeLeft <= 1) {
                     clearInterval(timerInterval);
                     timerInterval = null;
-                    db.ref('maillon').update({ timeLeft: 0, phase: 'voting', votes: {} });
+                    if (state.phase === 'final') {
+                        checkFinalEndAfterTime();
+                    } else {
+                        db.ref('maillon').update({ timeLeft: 0, phase: 'voting', votes: {} });
+                    }
                 } else {
                     db.ref('maillon/timeLeft').set(state.timeLeft - 1);
                 }
@@ -217,6 +307,25 @@
         function render() {
             document.getElementById('timerDisplay').textContent = formatTime(state.timeLeft || 0);
             document.getElementById('activePlayerDisplay').textContent = players[state.activePlayerId]?.name || '-';
+
+            const phaseLabels = {
+                idle: 'Manche classique (2:00)',
+                playing: 'Manche en cours',
+                voting: 'Phase de vote',
+                final: '🏆 GRANDE FINALE (1:00)',
+                sudden_death: '⚡ MORT SUBITE',
+                finished: '🎉 Partie terminée !'
+            };
+            document.getElementById('phaseInfo').textContent = phaseLabels[state.phase] || 'Manche classique';
+
+            const fsDiv = document.getElementById('finalScoreDisplay');
+            if ((state.phase === 'final' || state.phase === 'sudden_death') && state.finalScores) {
+                fsDiv.textContent = Object.keys(state.finalScores)
+                    .map(id => `${players[id]?.name || 'Joueur'}: ${state.finalScores[id]}`)
+                    .join('  |  ');
+            } else {
+                fsDiv.textContent = '';
+            }
 
             const voteAdmin = document.getElementById('voteAdmin');
             if (state.phase === 'voting') {
