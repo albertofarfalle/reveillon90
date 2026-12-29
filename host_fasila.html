@@ -86,7 +86,6 @@
         let state = { buzzedPlayerId: null, points: {} };
         let tracks = [];
 
-        // Chargement JSONP de la playlist publique Deezer
         window.onDeezerLoaded = function(data) {
             if (!data || !data.tracks || !data.tracks.data) {
                 document.getElementById('trackList').textContent = "Playlist introuvable ou privée.";
@@ -127,10 +126,17 @@
             const pid = state.buzzedPlayerId;
             if (!pid) { alert('Personne n\'a encore buzzé !'); return; }
 
-            const newPts = Object.assign({}, state.points);
-            newPts[pid] = Math.round(((newPts[pid] || 0) + amount) * 10) / 10;
+            // Calcul exact sans double transaction
+            const currentFasila = Number((state.points && state.points[pid]) || 0);
+            const newFasila = Math.round((currentFasila + amount) * 10) / 10;
 
-            db.ref('players/' + pid + '/score').transaction(s => Math.round(((s || 0) + amount) * 10) / 10);
+            const currentGlobal = Number((players[pid] && players[pid].score) || 0);
+            const newGlobal = Math.round((currentGlobal + amount) * 10) / 10;
+
+            const newPts = Object.assign({}, state.points);
+            newPts[pid] = newFasila;
+
+            db.ref('players/' + pid + '/score').set(newGlobal);
             db.ref('fasila').update({
                 points: newPts,
                 feedback: `${players[pid]?.name || 'Joueur'} : ${label}`,
