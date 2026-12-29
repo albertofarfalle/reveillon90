@@ -24,8 +24,8 @@
         .row { display: flex; gap: 10px; }
         button {
             flex: 1;
-            padding: 14px 10px;
-            font-size: 1rem;
+            padding: 12px 10px;
+            font-size: 0.95rem;
             font-weight: bold;
             border: none;
             border-radius: 10px;
@@ -35,7 +35,18 @@
         .btn-gold { background: #ffd700; color: #141414; }
         .btn-blue { background: #38b6ff; color: #141414; }
         .btn-red { background: #e74c3c; color: #fff; }
-        .buzzed { text-align: center; font-size: 1.4rem; font-weight: bold; color: #ffd700; margin-bottom: 10px; }
+        .buzzed { text-align: center; font-size: 1.35rem; font-weight: bold; color: #ffd700; margin-bottom: 10px; }
+        .track-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.9rem;
+        }
+        .track-list { max-height: 240px; overflow-y: auto; margin-top: 8px; }
+        .btn-reveal { flex: 0 0 auto; padding: 6px 12px; font-size: 0.8rem; background: #ffd700; color: #141414; }
     </style>
 </head>
 <body>
@@ -51,8 +62,13 @@
             <button class="btn-red" onclick="clearBuzz('Mauvaise réponse — Buzzers ouverts !')">❌ Débloquer</button>
         </div>
         <div class="row" style="margin-top:8px;">
-            <button class="btn-blue" onclick="clearBuzz('')">🔄 Manche suivante (Ouvrir buzzers)</button>
+            <button class="btn-blue" onclick="clearBuzz('')">🔄 Manche suivante (Masquer pochette)</button>
         </div>
+    </div>
+
+    <div class="card">
+        <div style="color:#ff79c6; font-weight:bold;">Playlist Deezer (cliquer pour révéler) :</div>
+        <div id="trackList" class="track-list">Chargement de la playlist...</div>
     </div>
 
     <div class="card">
@@ -65,8 +81,41 @@
     </div>
 
     <script>
+        const DEEZER_PLAYLIST_ID = '16175447303';
         let players = {};
         let state = { buzzedPlayerId: null, points: {} };
+        let tracks = [];
+
+        // Chargement JSONP de la playlist publique Deezer
+        window.onDeezerLoaded = function(data) {
+            if (!data || !data.tracks || !data.tracks.data) {
+                document.getElementById('trackList').textContent = "Playlist introuvable ou privée.";
+                return;
+            }
+            tracks = data.tracks.data.map(t => ({
+                title: t.title,
+                artist: t.artist.name,
+                cover: t.album ? (t.album.cover_big || t.album.cover_medium || t.album.cover) : ''
+            }));
+            document.getElementById('trackList').innerHTML = tracks.map((t, i) => `
+                <div class="track-item">
+                    <span><strong>${i + 1}.</strong> ${t.title} — ${t.artist}</span>
+                    <button class="btn-reveal" onclick="revealTrack(${i})">Révéler</button>
+                </div>
+            `).join('');
+        };
+        const s = document.createElement('script');
+        s.src = `https://api.deezer.com/playlist/${DEEZER_PLAYLIST_ID}?output=jsonp&callback=onDeezerLoaded`;
+        document.body.appendChild(s);
+
+        function revealTrack(index) {
+            const t = tracks[index];
+            if (!t) return;
+            db.ref('fasila').update({
+                revealedTrack: t,
+                buzzedPlayerId: null
+            });
+        }
 
         db.ref('buzz').on('child_added', snap => {
             const data = snap.val();
@@ -93,6 +142,7 @@
             db.ref('buzz').remove();
             db.ref('fasila').update({
                 buzzedPlayerId: null,
+                revealedTrack: null,
                 feedback: msg,
                 feedbackType: msg ? 'bad' : ''
             });
@@ -102,6 +152,7 @@
             db.ref('buzz').remove();
             db.ref('fasila').set({
                 buzzedPlayerId: null,
+                revealedTrack: null,
                 points: {},
                 feedback: '',
                 feedbackType: ''
