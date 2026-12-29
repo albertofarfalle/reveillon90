@@ -4,249 +4,107 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tableau des scores - Réveillon 90</title>
-    <!-- Librairies Firebase -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="config.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-
         body {
-            background-color: #141414;
-            background-image: url('images/fondindex.png');
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-attachment: fixed;
+            background: radial-gradient(circle at center, #222222 0%, #0d0d0d 100%);
             color: #ffffff;
             font-family: Arial, Helvetica, sans-serif;
             min-height: 100vh;
-            padding: 30px 20px;
             display: flex;
             flex-direction: column;
             align-items: center;
+            padding: 28px 20px;
+            gap: 24px;
         }
-
-        .container {
+        .top-bar {
             width: 100%;
-            max-width: 750px;
-            background: rgba(20, 20, 20, 0.88);
-            backdrop-filter: blur(8px);
-            border-radius: 16px;
-            padding: 30px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-        }
-
-        .header {
+            max-width: 800px;
             display: flex;
-            align-items: center;
             justify-content: space-between;
-            margin-bottom: 24px;
-            flex-wrap: wrap;
-            gap: 15px;
+            align-items: center;
         }
-
-        h1 {
-            font-size: 2rem;
-            letter-spacing: 1px;
-        }
-
-        .btn-back {
-            background: #ffffff;
-            color: #141414;
+        .btn-ui {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 10px 18px;
+            border-radius: 8px;
             text-decoration: none;
             font-weight: bold;
-            padding: 10px 20px;
-            border-radius: 8px;
-            transition: transform 0.2s, background-color 0.2s;
+            font-size: 1rem;
         }
-
-        .btn-back:hover {
-            background: #e0e0e0;
-            transform: scale(1.03);
-        }
-
-        .scoreboard {
+        h1 { font-size: 2.4rem; color: #ffd700; text-align: center; }
+        .board {
+            width: 100%;
+            max-width: 800px;
             display: flex;
             flex-direction: column;
             gap: 12px;
         }
-
-        .player-row {
+        .score-row {
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 14px;
+            padding: 16px 24px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: rgba(255, 255, 255, 0.08);
-            padding: 14px 18px;
-            border-radius: 10px;
-            gap: 12px;
-            flex-wrap: wrap;
+            font-size: 1.5rem;
         }
-
-        .player-row.first {
-            background: linear-gradient(90deg, rgba(255, 215, 0, 0.28), rgba(255, 255, 255, 0.08));
-            border: 1px solid rgba(255, 215, 0, 0.6);
+        .score-row.rank-1 {
+            background: linear-gradient(90deg, rgba(255, 215, 0, 0.25), rgba(255, 255, 255, 0.08));
+            border-color: #ffd700;
         }
-
-        .player-info {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            font-size: 1.2rem;
-            font-weight: bold;
-        }
-
-        .rank {
-            min-width: 34px;
-            text-align: center;
-            font-size: 1.3rem;
-        }
-
-        .player-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .score {
-            font-size: 1.4rem;
-            font-weight: bold;
-            color: #00d2ff;
-            min-width: 70px;
-            text-align: right;
-            margin-right: 10px;
-        }
-
-        .btn-pt {
-            border: none;
-            border-radius: 6px;
-            padding: 6px 10px;
-            font-weight: bold;
-            cursor: pointer;
-            font-size: 0.9rem;
-            transition: transform 0.1s;
-        }
-
-        .btn-pt:active {
-            transform: scale(0.92);
-        }
-
-        .btn-plus {
-            background: #2ecc71;
-            color: #141414;
-        }
-
-        .btn-minus {
-            background: #e74c3c;
-            color: #ffffff;
-        }
-
-        .empty-msg {
-            text-align: center;
-            color: #bbbbbb;
-            padding: 30px 0;
-            font-size: 1.1rem;
-        }
-
-        .footer-actions {
-            margin-top: 25px;
-            display: flex;
-            justify-content: flex-end;
-        }
-
-        .btn-reset {
-            background: transparent;
-            color: #ff6b6b;
-            border: 1px solid #ff6b6b;
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.9rem;
-        }
-
-        .btn-reset:hover {
-            background: rgba(231, 76, 60, 0.2);
-        }
+        .left { display: flex; align-items: center; gap: 16px; }
+        .rank { font-size: 1.8rem; font-weight: bold; width: 44px; text-align: center; }
+        .name { font-weight: bold; }
+        .pts { font-size: 1.8rem; font-weight: bold; color: #ffd700; }
+        .empty { text-align: center; color: #888; font-size: 1.2rem; padding: 30px; }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <div class="header">
-            <h1>🏆 Tableau des scores</h1>
-            <a href="index.html" class="btn-back">← Retour à l'accueil</a>
-        </div>
+    <div class="top-bar">
+        <a href="index.html" class="btn-ui">← Accueil</a>
+        <a href="host.html" class="btn-ui">🎙 Menu Présentateur</a>
+    </div>
 
-        <div id="scoreboard" class="scoreboard">
-            <div class="empty-msg">Chargement des joueurs...</div>
-        </div>
+    <h1>🏆 Classement Général 🏆</h1>
 
-        <div class="footer-actions">
-            <button class="btn-reset" onclick="resetAllScores()">Remettre tous les scores à 0</button>
-        </div>
+    <div id="board" class="board">
+        <div class="empty">Chargement des scores...</div>
     </div>
 
     <script>
-        const scoreboard = document.getElementById('scoreboard');
+        db.ref('players').on('value', snap => {
+            const players = snap.val() || {};
+            const list = Object.keys(players)
+                .map(id => ({ name: players[id].name || 'Joueur', score: Number(players[id].score || 0) }))
+                .sort((a, b) => b.score - a.score);
 
-        function changeScore(playerId, delta) {
-            db.ref('players/' + playerId + '/score').transaction((currentScore) => {
-                return (currentScore || 0) + delta;
-            });
-        }
-
-        function resetAllScores() {
-            if (!confirm('Veux-tu vraiment remettre tous les scores à 0 ?')) return;
-            db.ref('players').once('value', (snapshot) => {
-                const players = snapshot.val() || {};
-                const updates = {};
-                Object.keys(players).forEach((id) => {
-                    updates[id + '/score'] = 0;
-                });
-                db.ref('players').update(updates);
-            });
-        }
-
-        db.ref('players').on('value', (snapshot) => {
-            const players = snapshot.val() || {};
-            const list = Object.keys(players).map((id) => ({
-                id: id,
-                name: players[id].name || 'Joueur',
-                score: players[id].score || 0
-            }));
-
-            // Tri décroissant par score
-            list.sort((a, b) => b.score - a.score);
-
+            const board = document.getElementById('board');
             if (list.length === 0) {
-                scoreboard.innerHTML = '<div class="empty-msg">Aucun joueur connecté pour le moment.</div>';
+                board.innerHTML = '<div class="empty">Aucun joueur connecté pour le moment.</div>';
                 return;
             }
 
-            scoreboard.innerHTML = list.map((p, index) => {
-                let rankIcon = (index + 1) + '.';
-                if (index === 0) rankIcon = '🥇';
-                else if (index === 1) rankIcon = '🥈';
-                else if (index === 2) rankIcon = '🥉';
-
+            board.innerHTML = list.map((p, i) => {
+                const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : (i + 1)));
                 return `
-                    <div class="player-row ${index === 0 ? 'first' : ''}">
-                        <div class="player-info">
-                            <span class="rank">${rankIcon}</span>
-                            <span>${p.name}</span>
+                    <div class="score-row ${i === 0 ? 'rank-1' : ''}">
+                        <div class="left">
+                            <span class="rank">${medal}</span>
+                            <span class="name">${p.name}</span>
                         </div>
-                        <div class="player-controls">
-                            <span class="score">${p.score} pts</span>
-                            <button class="btn-pt btn-minus" onclick="changeScore('${p.id}', -5)">-5</button>
-                            <button class="btn-pt btn-minus" onclick="changeScore('${p.id}', -1)">-1</button>
-                            <button class="btn-pt btn-plus" onclick="changeScore('${p.id}', 1)">+1</button>
-                            <button class="btn-pt btn-plus" onclick="changeScore('${p.id}', 5)">+5</button>
-                        </div>
+                        <span class="pts">${p.score} pt${p.score > 1 ? 's' : ''}</span>
                     </div>
                 `;
             }).join('');
         });
     </script>
-
 </body>
 </html>
