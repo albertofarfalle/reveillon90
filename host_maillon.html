@@ -60,12 +60,12 @@
 <body>
 
     <div class="card">
-        <div id="phaseInfo" class="phase-info">Manche classique</div>
-        <div id="timerDisplay" class="timer">02:00</div>
+        <div id="phaseInfo" class="phase-info">Manche classique (1:00)</div>
+        <div id="timerDisplay" class="timer">01:00</div>
         <div class="row" style="margin-top:10px;">
             <button class="btn-blue" onclick="startTimer()">▶ Démarrer</button>
             <button class="btn-gray" onclick="pauseTimer()">⏸ Pause</button>
-            <button class="btn-yellow" onclick="resetRound()">↻ 2:00</button>
+            <button class="btn-yellow" onclick="resetRound()">↻ 1:00</button>
         </div>
         <div class="row" style="margin-top:10px;">
             <button class="btn-gold" onclick="startFinal()">🏆 Lancer la Finale (1:00)</button>
@@ -103,7 +103,7 @@
         let players = {};
         let state = {
             phase: 'idle',
-            timeLeft: 120,
+            timeLeft: 60,
             activePlayerId: null,
             eliminated: {},
             votes: {},
@@ -271,7 +271,7 @@
             pauseTimer();
             db.ref('maillon').update({
                 phase: 'idle',
-                timeLeft: 120,
+                timeLeft: 60,
                 votes: {},
                 feedback: ''
             });
@@ -309,7 +309,7 @@
             document.getElementById('activePlayerDisplay').textContent = players[state.activePlayerId]?.name || '-';
 
             const phaseLabels = {
-                idle: 'Manche classique (2:00)',
+                idle: 'Manche classique (1:00)',
                 playing: 'Manche en cours',
                 voting: 'Phase de vote',
                 final: '🏆 GRANDE FINALE (1:00)',
