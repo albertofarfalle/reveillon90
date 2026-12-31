@@ -35,6 +35,14 @@
         .btn-gold { background: #ffd700; color: #141414; }
         .btn-blue { background: #38b6ff; color: #141414; }
         .btn-red { background: #e74c3c; color: #fff; }
+        .btn-finish {
+            width: 100%;
+            padding: 14px;
+            font-size: 1.05rem;
+            background: linear-gradient(90deg, #ffd700, #ff9900);
+            color: #141414;
+            margin-bottom: 10px;
+        }
         .buzzed { text-align: center; font-size: 1.35rem; font-weight: bold; color: #ffd700; margin-bottom: 10px; }
         .track-item {
             display: flex;
@@ -87,13 +95,14 @@
     </div>
 
     <div class="card">
+        <button class="btn-finish" onclick="finishGame()">🏁 Terminer la partie (Afficher le podium)</button>
         <button class="btn-red" style="width:100%;" onclick="resetGame()">↻ Remettre Fa Si La Chanter à zéro</button>
     </div>
 
     <script>
         const DEEZER_PLAYLIST_ID = '16175447303';
         let players = {};
-        let state = { buzzedPlayerId: null, points: {}, lyricsPage: 0, lyricsTotalPages: 0 };
+        let state = { phase: 'playing', buzzedPlayerId: null, points: {}, lyricsPage: 0, lyricsTotalPages: 0 };
         let tracks = [];
 
         window.onDeezerLoaded = function(data) {
@@ -121,6 +130,7 @@
             const t = tracks[index];
             if (!t) return;
             db.ref('fasila').update({
+                phase: 'playing',
                 revealedTrack: t,
                 buzzedPlayerId: null,
                 lyricsPage: 0,
@@ -137,7 +147,7 @@
 
         db.ref('buzz').on('child_added', snap => {
             const data = snap.val();
-            if (!data || state.buzzedPlayerId) return;
+            if (!data || state.buzzedPlayerId || state.phase === 'finished') return;
             db.ref('fasila/buzzedPlayerId').set(data.playerId);
         });
 
@@ -165,6 +175,7 @@
         function clearBuzz(msg) {
             db.ref('buzz').remove();
             db.ref('fasila').update({
+                phase: 'playing',
                 buzzedPlayerId: null,
                 revealedTrack: null,
                 lyricsPage: 0,
@@ -174,9 +185,25 @@
             });
         }
 
+        function finishGame() {
+            const ok = confirm("Terminer la partie de Fa Si La Chanter et afficher le classement final sur l'écran ?");
+            if (!ok) return;
+            db.ref('buzz').remove();
+            db.ref('fasila').update({
+                phase: 'finished',
+                buzzedPlayerId: null,
+                revealedTrack: null,
+                lyricsPage: 0,
+                lyricsTotalPages: 0,
+                feedback: '',
+                feedbackType: ''
+            });
+        }
+
         function resetGame() {
             db.ref('buzz').remove();
             db.ref('fasila').set({
+                phase: 'playing',
                 buzzedPlayerId: null,
                 revealedTrack: null,
                 lyricsPage: 0,
@@ -190,20 +217,22 @@
         db.ref('players').on('value', snap => { players = snap.val() || {}; render(); });
         db.ref('fasila').on('value', snap => {
             if (snap.val()) {
-                state = Object.assign({ buzzedPlayerId: null, points: {}, lyricsPage: 0, lyricsTotalPages: 0 }, snap.val());
+                state = Object.assign({ phase: 'playing', buzzedPlayerId: null, points: {}, lyricsPage: 0, lyricsTotalPages: 0 }, snap.val());
                 render();
             }
         });
 
         function render() {
             document.getElementById('buzzedDisplay').textContent =
-                state.buzzedPlayerId && players[state.buzzedPlayerId]
-                    ? `🎤 ${players[state.buzzedPlayerId].name} a buzzé !`
-                    : "En attente d'un buzz...";
+                state.phase === 'finished'
+                    ? '🏁 Partie terminée !'
+                    : (state.buzzedPlayerId && players[state.buzzedPlayerId]
+                        ? `🎤 ${players[state.buzzedPlayerId].name} a buzzé !`
+                        : "En attente d'un buzz...");
 
             const total = state.lyricsTotalPages || 0;
             const controls = document.getElementById('lyricsControls');
-            if (total > 0) {
+            if (total > 0 && state.phase !== 'finished') {
                 controls.style.display = 'block';
                 document.getElementById('lyricsPageInfo').textContent =
                     `📄 Paroles : Page ${(state.lyricsPage || 0) + 1} / ${total}`;
