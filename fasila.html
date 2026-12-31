@@ -173,6 +173,50 @@
         }
         .p-chip.buzzed { background: #ffd700; color: #141414; font-weight: bold; border-color: #fff; }
         .p-chip.leader { border-color: #ffd700; }
+        .winner-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(36, 0, 56, 0.96);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: 30;
+            text-align: center;
+            padding: 20px;
+        }
+        .winner-overlay h2 { font-size: 2.8rem; color: #ffd700; }
+        .final-list {
+            width: 100%;
+            max-width: 650px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .final-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 14px;
+            padding: 12px 24px;
+            font-size: 1.4rem;
+        }
+        .final-row.first {
+            background: linear-gradient(90deg, rgba(255, 215, 0, 0.28), rgba(255, 255, 255, 0.1));
+            border-color: #ffd700;
+        }
+        .final-left { display: flex; align-items: center; gap: 14px; }
+        .final-left img {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #ffd700;
+        }
+        .final-pts { font-weight: bold; color: #ffd700; font-size: 1.6rem; }
     </style>
 </head>
 <body>
@@ -205,6 +249,12 @@
 
     <div id="playersBar" class="players-bar"></div>
 
+    <div id="winnerOverlay" class="winner-overlay">
+        <h2>🏆 Fin de Fa Si La Chanter ! 🏆</h2>
+        <div id="finalSummary" class="final-list"></div>
+        <a href="scores.html" class="btn-ui" style="background:#ffd700;color:#141414;font-size:1.2rem;margin-top:8px;">Voir le Tableau des scores</a>
+    </div>
+
     <script>
         const audio = document.getElementById('fasilaAudio');
         const soundBtn = document.getElementById('soundBtn');
@@ -221,7 +271,7 @@
 
         let allPlayers = {};
         let state = {
-            buzzedPlayerId: null, points: {}, feedback: '', feedbackType: '',
+            phase: 'playing', buzzedPlayerId: null, points: {}, feedback: '', feedbackType: '',
             revealedTrack: null, lyricsPage: 0, lyricsTotalPages: 0
         };
         let lyricsPages = [];
@@ -264,7 +314,6 @@
 
             let found = null;
 
-            // 1) lrclib.net
             try {
                 const res1 = await fetch(`https://lrclib.net/api/get?artist_name=${encodeURIComponent(artist)}&track_name=${encodeURIComponent(cleaned)}`);
                 if (res1.ok) {
@@ -273,7 +322,6 @@
                 }
             } catch (e) {}
 
-            // 2) Secours lyrics.ovh
             if (!found) {
                 try {
                     const res2 = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(cleaned)}`);
@@ -301,6 +349,37 @@
             const winnerBanner = document.getElementById('winnerBanner');
             const statusBox = document.getElementById('statusBox');
             const revealCard = document.getElementById('revealCard');
+            const winnerOverlay = document.getElementById('winnerOverlay');
+            const pts = state.points || {};
+
+            if (state.phase === 'finished') {
+                winnerOverlay.style.display = 'flex';
+                const sorted = Object.keys(allPlayers)
+                    .map(id => ({
+                        name: allPlayers[id].name || 'Joueur',
+                        avatar: allPlayers[id].avatar || '',
+                        score: Number(pts[id] || 0)
+                    }))
+                    .sort((a, b) => b.score - a.score);
+
+                document.getElementById('finalSummary').innerHTML = sorted.map((p, i) => {
+                    const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : (i + 1)));
+                    const av = p.avatar ? `<img src="${p.avatar}" alt="">` : '';
+                    return `
+                        <div class="final-row ${i === 0 ? 'first' : ''}">
+                            <div class="final-left">
+                                <span style="font-size:1.6rem;width:36px;text-align:center;">${medal}</span>
+                                ${av}
+                                <span style="font-weight:bold;">${p.name}</span>
+                            </div>
+                            <span class="final-pts">${p.score} pt${p.score > 1 ? 's' : ''}</span>
+                        </div>
+                    `;
+                }).join('');
+                return;
+            } else {
+                winnerOverlay.style.display = 'none';
+            }
 
             if (state.revealedTrack && state.revealedTrack.title) {
                 statusBox.style.display = 'none';
@@ -337,7 +416,6 @@
             feedbackEl.textContent = state.feedback || '';
             feedbackEl.className = 'feedback ' + (state.feedbackType || '');
 
-            const pts = state.points || {};
             const winners = Object.keys(allPlayers).filter(id => (pts[id] || 0) >= 5);
             if (winners.length > 0) {
                 const names = winners.map(id => allPlayers[id].name).join(', ');
@@ -361,7 +439,7 @@
         db.ref('fasila').on('value', snap => {
             if (snap.val()) {
                 state = Object.assign({
-                    buzzedPlayerId: null, points: {}, feedback: '', feedbackType: '',
+                    phase: 'playing', buzzedPlayerId: null, points: {}, feedback: '', feedbackType: '',
                     revealedTrack: null, lyricsPage: 0, lyricsTotalPages: 0
                 }, snap.val());
                 render();
