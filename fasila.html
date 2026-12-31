@@ -22,7 +22,7 @@
             justify-content: space-between;
             padding: 16px 32px;
         }
-        .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+        .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
         .btn-ui {
             background: rgba(255, 255, 255, 0.14);
             color: #fff;
@@ -43,9 +43,10 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 16px;
+            gap: 14px;
             text-align: center;
             min-height: 0;
+            overflow: hidden;
         }
         .status-box {
             background: rgba(0, 0, 0, 0.45);
@@ -63,11 +64,14 @@
             background: rgba(0, 0, 0, 0.65);
             border: 3px solid #ffd700;
             border-radius: 20px;
-            padding: 20px 28px;
+            padding: 20px 26px;
             align-items: stretch;
             gap: 24px;
             width: 100%;
-            max-height: 62vh;
+            height: 60vh;
+            max-height: 60vh;
+            min-height: 0;
+            overflow: hidden;
             box-shadow: 0 0 35px rgba(255, 215, 0, 0.5);
         }
         .reveal-left {
@@ -75,45 +79,52 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            flex: 0 0 250px;
+            flex: 0 0 240px;
             gap: 10px;
             text-align: center;
         }
         .reveal-left img {
-            width: 200px;
-            height: 200px;
+            width: 190px;
+            height: 190px;
             border-radius: 14px;
             object-fit: cover;
             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7);
         }
-        .reveal-title { font-size: 1.5rem; font-weight: bold; color: #ffd700; }
-        .reveal-artist { font-size: 1.2rem; color: #ffffff; }
+        .reveal-title { font-size: 1.4rem; font-weight: bold; color: #ffd700; }
+        .reveal-artist { font-size: 1.15rem; color: #ffffff; }
         .lyrics-panel {
             flex: 1;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             background: rgba(255, 255, 255, 0.06);
             border-radius: 14px;
-            padding: 20px 26px;
+            padding: 18px 24px;
             text-align: center;
         }
         .lyrics-text {
             flex: 1;
+            min-height: 0;
+            overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.75rem;
+            font-size: clamp(1.05rem, 2.7vh, 1.55rem);
             font-weight: bold;
-            line-height: 1.55;
+            line-height: 1.45;
             white-space: pre-wrap;
+            word-break: break-word;
             color: #ffffff;
         }
         .lyrics-meta {
+            flex-shrink: 0;
             color: #ffd700;
             font-size: 1rem;
             font-weight: bold;
-            margin-top: 10px;
+            margin-top: 8px;
         }
         .buzz-banner {
             font-size: 2.4rem;
@@ -144,7 +155,7 @@
             border-radius: 30px;
             display: none;
         }
-        .feedback { font-size: 1.5rem; font-weight: bold; min-height: 28px; }
+        .feedback { font-size: 1.4rem; font-weight: bold; min-height: 24px; flex-shrink: 0; }
         .good { color: #2ecc71; }
         .bad { color: #ff4d4d; }
         .players-bar {
@@ -153,6 +164,7 @@
             justify-content: center;
             flex-wrap: wrap;
             gap: 12px;
+            flex-shrink: 0;
         }
         .p-chip {
             background: rgba(255, 255, 255, 0.14);
@@ -174,7 +186,6 @@
         .p-chip.buzzed { background: #ffd700; color: #141414; font-weight: bold; border-color: #fff; }
         .p-chip.leader { border-color: #ffd700; }
 
-        /* Écran de fin identique à Le Juste Prix et QPUC */
         .winner-overlay {
             display: none;
             position: fixed;
@@ -254,11 +265,11 @@
             return raw.replace(/\(.*?\)|\[.*?\]/g, '').replace(/\s-\s.*$/g, '').trim();
         }
 
-        function splitIntoPages(text, linesPerPage = 8) {
+        function splitIntoPages(text, linesPerPage = 6) {
             const lines = text
                 .split(/\r?\n/)
                 .map(l => l.trim())
-                .filter((l, i, arr) => l !== '' || (i > 0 && arr[i - 1] !== ''));
+                .filter(l => l !== '');
             const pages = [];
             for (let i = 0; i < lines.length; i += linesPerPage) {
                 const chunk = lines.slice(i, i + linesPerPage).join('\n').trim();
@@ -311,7 +322,7 @@
                 return;
             }
 
-            lyricsPages = splitIntoPages(found, 8);
+            lyricsPages = splitIntoPages(found, 6);
             db.ref('fasila').update({ lyricsPage: 0, lyricsTotalPages: lyricsPages.length });
             renderLyricsPage();
         }
